@@ -1295,6 +1295,9 @@ pub struct Workspace {
     /// "Confirm closing live sessions" (issue #227), on by default. Off: non-PROD live sessions close without the
     /// close sheet (see [`Self::close_asks`]).
     confirm_close: bool,
+    /// "Close the tab when its shell exits" (SESS-138), off by default. On: a tab whose session ended by itself (the
+    /// shell or command exited) closes as its × would; a session that failed or was cut off stays.
+    close_on_exit: bool,
     /// A single click on an open session in the sidebar goes to its tab (issue #466).
     click_goes_to_tab: bool,
     /// "Ctrl+C copies the selection" and "Ctrl+V pastes" (TERM-127), app-wide, both off by default.
@@ -1952,6 +1955,7 @@ impl Workspace {
                 settings.alt_digits_switch_tabs
             },
             confirm_close: settings.confirm_close_live,
+            close_on_exit: settings.close_on_exit,
             click_goes_to_tab: settings.click_goes_to_tab,
             ctrl_c_copies: {
                 crate::terminal_view::set_ctrl_c_copies(settings.ctrl_c_copies);
@@ -3622,6 +3626,19 @@ impl Workspace {
                     }
                     ws.refresh_members_of(view, cx);
                     ws.queue_event(window, cx);
+                    // SESS-138: with "Close the tab when its shell exits" on, a session that ended by itself closes
+                    // its pane (its tab when that is the only pane) as its × would; a failure, a lost link, a refusal
+                    // or a close from this side keeps it, so the message stays readable. The close and edit guards
+                    // still ask first where they apply.
+                    if matches!(ev, TerminalEvent::Exited)
+                        && ws.close_on_exit
+                        && view
+                            .read(cx)
+                            .end_kind()
+                            .is_some_and(myxterm_terminal::end::EndKind::ended_by_itself)
+                    {
+                        ws.request_close_pane(view.clone(), window, cx);
+                    }
                     cx.notify()
                 }
                 // The pane's Files panel subscribes to this itself (ensure_files), but a tmux tab's goes from pane to
@@ -11695,6 +11712,7 @@ impl Workspace {
             alt_digits_switch_tabs: self.alt_digit_tabs,
             shift_arrows: self.shift_arrows,
             confirm_close_live: self.confirm_close,
+            close_on_exit: self.close_on_exit,
             click_goes_to_tab: self.click_goes_to_tab,
             ctrl_c_copies: self.ctrl_c_copies,
             ctrl_v_pastes: self.ctrl_v_pastes,
@@ -18991,6 +19009,82 @@ pub(crate) mod close_guard_ui_tests {
         assert!(index(&ws, cx, prod).is_some(), "not closed before Close");
         confirm(&ws, cx);
         assert_eq!(index(&ws, cx, prod), None);
+    }
+
+    /// The pane of the terminal tab with `key`.
+    fn view_of(
+        ws: &Entity<Workspace>,
+        cx: &mut VisualTestContext,
+        key: u64,
+    ) -> Entity<TerminalView> {
+        let i = index(ws, cx, key).expect("open");
+        ws.read_with(cx, |ws, _| match &ws.tabs[i] {
+            Tab::Terminal(t) => t.pane().view.clone(),
+            _ => panic!("a terminal tab"),
+        })
+    }
+
+    #[test]
+    fn close_on_exit_closes_only_a_shell_that_exited() {
+        in_profile("workspace::close_guard_ui_tests::close_on_exit_child");
+    }
+
+    /// SESS-138: "Close the tab when its shell exits" is off by default; on, a tab whose shell ended by itself
+    /// closes, one whose connection was lost stays, and with the setting off an exit keeps the tab as before.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by close_on_exit_closes_only_a_shell_that_exited"]
+    fn close_on_exit_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (exited, lost, off) = ws.update(cx, |ws, cx| {
+            (
+                live_tab(ws, "lab-1", None, cx),
+                live_tab(ws, "lab-2", None, cx),
+                live_tab(ws, "lab-3", None, cx),
+            )
+        });
+        cx.run_until_parked();
+        assert!(
+            !ws.read_with(cx, |ws, _| ws.close_on_exit),
+            "off by default"
+        );
+        // Off: the shell exiting leaves its tab where it is.
+        let v = view_of(&ws, cx, off);
+        v.update(cx, |v, cx| v.exit_for_test(cx));
+        cx.run_until_parked();
+        assert!(index(&ws, cx, off).is_some(), "off: an exit keeps the tab");
+        // The Settings switch's own handler.
+        ws.update(cx, |ws, cx| {
+            ws.close_on_exit = true;
+            ws.save_settings();
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert!(
+            crate::app_settings::load().0.close_on_exit,
+            "the choice is saved"
+        );
+        // A connection that was cut off keeps the tab: its message stays readable.
+        let v = view_of(&ws, cx, lost);
+        v.update(cx, |v, cx| v.drop_for_test(cx));
+        cx.run_until_parked();
+        assert!(index(&ws, cx, lost).is_some(), "cut off: the tab stays");
+        // A shell that exited by itself closes its tab.
+        let v = view_of(&ws, cx, exited);
+        v.update(cx, |v, cx| v.exit_for_test(cx));
+        cx.run_until_parked();
+        assert_eq!(
+            index(&ws, cx, exited),
+            None,
+            "on: an exited shell closes its tab"
+        );
+        assert!(
+            index(&ws, cx, lost).is_some(),
+            "the cut-off tab is still open"
+        );
+        assert!(
+            index(&ws, cx, off).is_some(),
+            "the old ended tab is still open"
+        );
     }
 
     #[test]

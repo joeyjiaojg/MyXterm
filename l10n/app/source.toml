@@ -2408,6 +2408,12 @@ kind = "plain"
 src = "Show in the file manager"
 files = ["apps/desktop/src/data_page.rs"]
 
+[msg.144b8ba166d1f6c2]
+kind = "plain"
+ctx = "setting search words"
+src = "close tab, close on exit, exit, logout, shell exit, end of session, automatically, auto close"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.14616d086abc42e0]
 kind = "safety"
 src = "This is a whole disk. MyXterm asks before each tab shares it."
@@ -9040,6 +9046,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "Opens in the system VNC app until Settings > Remote desktop > VNC client is set to Built-in."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.4872da724c314563]
+kind = "plain"
+src = "On: when the shell or command of a tab ends by itself (exit), the tab closes as a click on its × would; in a split view that pane closes. A connection that failed, was lost or was closed from this side keeps the tab, so its message can still be read. If it is the last tab, MyXterm closes, as closing it yourself would."
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.487461cfa7513871]
 kind = "button"
@@ -31167,6 +31178,11 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "plain"
 src = "Save workspace…"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.f7939e6e06ecd290]
+kind = "plain"
+src = "Close the tab when its shell exits"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.f79a567b4d3b0eb3]
 kind = "plain"

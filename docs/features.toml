@@ -3914,11 +3914,11 @@ id = "SESS-138"
 name = "Close a tab by itself when its session ends normally (setting, off by default)"
 area = "sessions"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "implemented"
+test_status = "partial"
 mobaxterm = "none"
 source = "GitHub discussion #464"
-notes = "Never after an error or a lost connection, so that the message stays readable."
+notes = "Never after an error or a lost connection, so that the message stays readable. | 2026-12-31: Settings > Terminal > \"Close the tab when its shell exits\" (`close_on_exit` in settings.toml, off by default and not written while off). On: a session whose `EndKind` is `Exited` closes its pane as its × would (the tab when it is the only pane), through the usual close and edit guards; `Lost`, `ClosedByPeer`, `ByUser`, `Failed` and `Unknown` keep the tab. Tests: `end::tests::only_an_exit_by_itself_closes_the_tab` (crates/terminal), `app_settings::tests::a_tab_closes_on_exit_only_when_chosen`, `workspace::close_guard_ui_tests::close_on_exit_closes_only_a_shell_that_exited`."
 acceptance = '''
 1. With the setting on, a tab whose shell ended with exit closes; one that failed or was cut off stays. [all]
 '''

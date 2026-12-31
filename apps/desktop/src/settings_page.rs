@@ -222,7 +222,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 84] = [
+pub(crate) const SETTINGS: [SettingDef; 85] = [
     SettingDef {
         id: "theme",
         section: "Appearance", // l10n: not-ui section key; shown through section_title()
@@ -758,6 +758,22 @@ pub(crate) const SETTINGS: [SettingDef; 84] = [
             tr!(
                 ctx = "setting search words",
                 "close, close tab, confirm, confirmation, ask, don't ask, warning, disconnect, prompt"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // SESS-138: off by default; a session that failed or was cut off never closes its tab by itself.
+    SettingDef {
+        id: "close_on_exit",
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Close the tab when its shell exits").into()),
+        help: Msg(|| {
+            tr!("On: when the shell or command of a tab ends by itself (exit), the tab closes as a click on its × would; in a split view that pane closes. A connection that failed, was lost or was closed from this side keeps the tab, so its message can still be read. If it is the last tab, MyXterm closes, as closing it yourself would.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "close tab, close on exit, exit, logout, shell exit, end of session, automatically, auto close"
             )
         }),
         needs: Needs::Now,
@@ -1776,6 +1792,7 @@ impl Workspace {
             "alt_digit_tabs" => self.alt_digit_tabs != d.alt_digits_switch_tabs,
             "shift_arrows" => self.shift_arrows != d.shift_arrows,
             "confirm_close" => self.confirm_close != d.confirm_close_live,
+            "close_on_exit" => self.close_on_exit != d.close_on_exit,
             "click_goes_to_tab" => self.click_goes_to_tab != d.click_goes_to_tab,
             "ctrl_c_copies" => self.ctrl_c_copies != d.ctrl_c_copies,
             "ctrl_v_pastes" => self.ctrl_v_pastes != d.ctrl_v_pastes,
@@ -1903,6 +1920,7 @@ impl Workspace {
                 window.refresh();
             }
             "confirm_close" => self.confirm_close = d.confirm_close_live,
+            "close_on_exit" => self.close_on_exit = d.close_on_exit,
             "click_goes_to_tab" => self.click_goes_to_tab = d.click_goes_to_tab,
             "ctrl_c_copies" => {
                 self.ctrl_c_copies = d.ctrl_c_copies;
@@ -2517,6 +2535,19 @@ impl Workspace {
                     cx,
                     |ws, _, cx| {
                         ws.confirm_close = !ws.confirm_close;
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "close_on_exit" => self
+                .switch(
+                    "set-close-on-exit",
+                    self.close_on_exit,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.close_on_exit = !ws.close_on_exit;
                         ws.save_settings();
                         cx.notify();
                     },
@@ -4072,7 +4103,7 @@ fn agents_switch_works(demo: bool) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 84] = [
+const SETTING_RESET_IDS: [&str; 85] = [
     "reset-theme",
     "reset-ui-scale",
     "reset-ui-language",
@@ -4108,6 +4139,7 @@ const SETTING_RESET_IDS: [&str; 84] = [
     "reset-alt-digit-tabs",
     "reset-shift-arrows",
     "reset-confirm-close",
+    "reset-close-on-exit",
     "reset-ctrl-c-copies",
     "reset-ctrl-v-pastes",
     "reset-option-meta",

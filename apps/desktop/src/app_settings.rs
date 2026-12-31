@@ -470,6 +470,11 @@ pub struct Settings {
     /// still ask (UI_SPEC §5).
     #[serde(default = "yes")]
     pub confirm_close_live: bool,
+    /// "Close the tab when its shell exits" (SESS-138). Off by default. On: a tab whose session ended by itself (the
+    /// shell or command exited) closes, as its × would; a session that failed or was cut off stays, so its message
+    /// can be read.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub close_on_exit: bool,
     /// "Click a connected session to go to its tab" (issue #466). On by default. A single click in the Sessions sidebar
     /// never connects; off: it only selects.
     #[serde(default = "yes")]
@@ -932,6 +937,7 @@ impl Default for Settings {
             alt_digits_switch_tabs: true,
             shift_arrows: false,
             confirm_close_live: true,
+            close_on_exit: false,
             click_goes_to_tab: true,
             ctrl_c_copies: false,
             ctrl_v_pastes: false,
@@ -1473,6 +1479,25 @@ mod tests {
         assert!(!s.confirm_close_live);
         let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
         assert!(!back.confirm_close_live);
+    }
+
+    /// SESS-138: closing a tab when its shell exits is off by default, not written while off, and round-trips.
+    #[test]
+    fn a_tab_closes_on_exit_only_when_chosen() {
+        assert!(!Settings::default().close_on_exit);
+        let old: Settings = toml::from_str("theme = \"dark\"").expect("old file");
+        assert!(!old.close_on_exit);
+        assert!(
+            !toml::to_string(&old)
+                .expect("write")
+                .contains("close_on_exit")
+        );
+        let s: Settings = toml::from_str("close_on_exit = true").expect("on");
+        assert!(s.close_on_exit);
+        let written = toml::to_string(&s).expect("write");
+        assert!(written.contains("close_on_exit = true"), "{written}");
+        let back: Settings = toml::from_str(&written).expect("de");
+        assert!(back.close_on_exit);
     }
 
     /// Discussion #90: copy on select and mouse paste are opt-in on every OS and round-trip.

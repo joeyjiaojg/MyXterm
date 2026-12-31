@@ -25,6 +25,15 @@ pub enum EndKind {
     Unknown,
 }
 
+impl EndKind {
+    /// The shell or command ended by itself (its `exit`, with a status or a signal): the only ending after which a
+    /// tab may close by itself, when the user turned that on (SESS-138). A refusal, a lost link, a close from this
+    /// side, a failure or an unknown error keeps the tab, so its message stays readable.
+    pub fn ended_by_itself(self) -> bool {
+        matches!(self, EndKind::Exited)
+    }
+}
+
 /// A read error that carries its [`EndKind`]. Its text is the error's text.
 #[derive(Debug)]
 pub struct Ended {
@@ -66,5 +75,20 @@ mod tests {
         assert_eq!(e.to_string(), "connection lost: keepalive timeout");
         assert_eq!(kind_of(&io::Error::other("plain")), EndKind::Unknown);
         assert_eq!(kind_of(&io::ErrorKind::BrokenPipe.into()), EndKind::Unknown);
+    }
+
+    /// SESS-138: only a shell that exited by itself may close its tab by itself; every other ending stays on screen.
+    #[test]
+    fn only_an_exit_by_itself_closes_the_tab() {
+        assert!(EndKind::Exited.ended_by_itself());
+        for kind in [
+            EndKind::ClosedByPeer,
+            EndKind::Lost,
+            EndKind::ByUser,
+            EndKind::Failed,
+            EndKind::Unknown,
+        ] {
+            assert!(!kind.ended_by_itself(), "{kind:?}");
+        }
     }
 }
