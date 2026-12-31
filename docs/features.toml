@@ -3932,7 +3932,7 @@ status = "implemented"
 test_status = "passing"
 mobaxterm = "none"
 source = "docs/research 2026-12-25 (OxideTerm)"
-notes = "Needs shell marks (OSC 133), like the copy of the last output today. | 2026-12-31 (fork): action CopyCommandWithOutput / \"a-copy-cmd-output\" (\"Copy command and output\", Edit menu and the command box, no default chord). marks::last_command_with_output walks back from the last output mark, takes the command line from its first row (wrapped rows joined, prompt skipped), and joins it with last_output. Without marks it says so, like Copy last command output. Tests: terminal feed::tests::bash_style_marks_land_on_prompt_rows_with_exit_codes and the_command_line_wraps_with_its_output."
+notes = "Needs shell marks (OSC 133), like the copy of the last output today. | 2026-12-31 (fork): action CopyCommandWithOutput / \"a-copy-cmd-output\" (\"Copy command and output\", command box; the Edit menu is at its 12-row cap; no default chord). marks::last_command_with_output walks back from the last output mark, takes the command line from its first row (wrapped rows joined, prompt skipped), and joins it with last_output. Without marks it says so, like Copy last command output. Tests: terminal feed::tests::bash_style_marks_land_on_prompt_rows_with_exit_codes and the_command_line_wraps_with_its_output."
 acceptance = '''
 1. One menu entry copies the command line and what it printed. [all]
 '''

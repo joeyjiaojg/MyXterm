@@ -19004,6 +19004,41 @@ pub(crate) mod close_guard_ui_tests {
         key
     }
 
+    /// A live tab wired as the workspace wires a real one (its `TerminalEvent`s reach the workspace: SESS-138).
+    pub(super) fn live_tab_wired(
+        ws: &mut Workspace,
+        name: &str,
+        window: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> u64 {
+        let host = format!("{name}.example.test");
+        let id = ws
+            .store
+            .as_mut()
+            .expect("store")
+            .add(Entry {
+                name: name.into(),
+                host: host.clone(),
+                ..Entry::default()
+            })
+            .expect("add");
+        let spec = StreamSpec {
+            connecting: None,
+            connect: Box::new(|| {
+                loop {
+                    std::thread::park();
+                }
+            }),
+        };
+        let target = crate::connect::parse(&format!("ops@{host}")).expect("target");
+        let view = TerminalView::open_stream(spec, Identity::Ssh(target), cx).expect("view");
+        let pane = ws.wire_pane(view, Some(id), window, cx);
+        let tab = TermTab::single(pane, cx);
+        let key = tab.uid;
+        ws.push_tab(MAIN_STRIP, Tab::Terminal(tab));
+        key
+    }
+
     fn index(ws: &Entity<Workspace>, cx: &mut VisualTestContext, key: u64) -> Option<usize> {
         ws.read_with(cx, |ws, _| ws.tab_index(key))
     }
@@ -19110,11 +19145,11 @@ pub(crate) mod close_guard_ui_tests {
     #[ignore = "runs in a throw-away profile, started by close_on_exit_closes_only_a_shell_that_exited"]
     fn close_on_exit_child(cx: &mut TestAppContext) {
         let (ws, cx) = open(cx, 0);
-        let (exited, lost, off) = ws.update(cx, |ws, cx| {
+        let (exited, lost, off) = ws.update_in(cx, |ws, window, cx| {
             (
-                live_tab(ws, "lab-1", None, cx),
-                live_tab(ws, "lab-2", None, cx),
-                live_tab(ws, "lab-3", None, cx),
+                live_tab_wired(ws, "lab-1", window, cx),
+                live_tab_wired(ws, "lab-2", window, cx),
+                live_tab_wired(ws, "lab-3", window, cx),
             )
         });
         cx.run_until_parked();

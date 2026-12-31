@@ -40,13 +40,7 @@ const MENU_GROUPS: &[&[&str]] = &[
     &["a-reconnect"],
     &["a-close"],
     // Edit
-    &[
-        "a-copy",
-        "a-paste",
-        "a-type-clipboard",
-        "a-copy-output",
-        "a-copy-cmd-output",
-    ],
+    &["a-copy", "a-paste", "a-type-clipboard", "a-copy-output"],
     &["a-find", "a-prev-prompt", "a-next-prompt", "a-links"],
     &["a-save-out", "a-save-html"],
     &["a-clear"],
@@ -576,8 +570,8 @@ pub(crate) fn commands_of(store: bool) -> Vec<Cmd> {
             tr!("Copy last command output"),
             CopyLastOutput
         ),
-        // TERM-148: the command line and what it printed, one entry.
-        c!(
+        // TERM-148: the command line and what it printed, one entry (the menus are at their 12-row cap).
+        p!(
             "a-copy-cmd-output",
             EDIT,
             "copy",
