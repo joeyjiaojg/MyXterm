@@ -2823,7 +2823,14 @@ mod tests {
         assert_eq!(side(SESSION), programs);
         assert_eq!(
             side(VIEW),
-            ["System", "Dark", "Graphite", "Light", "High contrast"]
+            [
+                "System",
+                "Dark",
+                "Graphite",
+                "Light",
+                "High contrast",
+                "macOS"
+            ]
         );
         assert_eq!(cmds.iter().filter(|c| c.side.is_some()).count(), 12);
         for c in &cmds {
