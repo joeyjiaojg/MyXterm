@@ -12,12 +12,14 @@ pub enum Theme {
     HighContrast,
     /// Mid greys and softer text: calmer than Dark.
     Graphite,
+    /// macOS-style light chrome: white content on cool grey bars, SF blue accent, soft separators (FORK-UI).
+    MacOs,
 }
 
 impl Theme {
     /// Dark chrome (Dark, Graphite, High contrast): what the window's native title bar should match (BUG-058).
     pub fn is_dark(self) -> bool {
-        self != Theme::Light
+        !matches!(self, Theme::Light | Theme::MacOs)
     }
 }
 
@@ -32,6 +34,7 @@ pub fn theme() -> Theme {
         1 => Theme::Light,
         2 => Theme::HighContrast,
         3 => Theme::Graphite,
+        4 => Theme::MacOs,
         _ => Theme::Dark,
     }
 }
@@ -47,6 +50,7 @@ pub fn theme_scheme(t: Theme) -> myxterm_terminal::Scheme {
         Theme::Light => Scheme::Day,
         Theme::HighContrast => Scheme::NightHc,
         Theme::Graphite => Scheme::GraphiteBlack,
+        Theme::MacOs => Scheme::Day,
     }
 }
 
@@ -155,6 +159,8 @@ pub fn tint(role: u32) -> Hsla {
         Theme::HighContrast => 0.0,
         // Text on its own tint must hold 4.5:1 on mid greys, too.
         Theme::Graphite => 0.08,
+        // macOS chrome is a light theme: the same quiet tint as Light.
+        Theme::MacOs => 0.10,
     };
     Hsla { a, ..c(role) }
 }
@@ -166,7 +172,7 @@ pub fn tints() -> bool {
 
 /// The recessed track of a segmented control (R2 D6): `APP` on the dark planes, `HOVER` on Light.
 pub fn segment_track() -> u32 {
-    if theme() == Theme::Light {
+    if matches!(theme(), Theme::Light | Theme::MacOs) {
         color::HOVER
     } else {
         color::APP
@@ -176,7 +182,7 @@ pub fn segment_track() -> u32 {
 /// Under sheets, dialogs and the palette.
 pub fn scrim() -> Hsla {
     match theme() {
-        Theme::Light => Hsla {
+        Theme::Light | Theme::MacOs => Hsla {
             a: 0.22,
             ..Hsla::from(rgb(0x1B1A18))
         },
@@ -194,7 +200,8 @@ pub fn elevation(level: u8) -> Vec<gpui::BoxShadow> {
     if t == Theme::HighContrast {
         return Vec::new();
     }
-    let (y, blur, a) = match (level, t == Theme::Light) {
+    let light = matches!(t, Theme::Light | Theme::MacOs);
+    let (y, blur, a) = match (level, light) {
         (1, true) => (1.0, 2.0, 0.05),
         (1, false) => return Vec::new(),
         (2, true) => (6.0, 20.0, 0.14),
@@ -202,11 +209,7 @@ pub fn elevation(level: u8) -> Vec<gpui::BoxShadow> {
         (_, true) => (20.0, 56.0, 0.22),
         (_, false) => (20.0, 56.0, 0.55),
     };
-    let base = if t == Theme::Light {
-        0x14120C
-    } else {
-        0x000000
-    };
+    let base = if light { 0x14120C } else { 0x000000 };
     vec![gpui::BoxShadow {
         color: Hsla {
             a,
@@ -222,7 +225,7 @@ pub fn elevation(level: u8) -> Vec<gpui::BoxShadow> {
 /// Card hover lift (DES-007 R2 D2): light theme only (dark cards lift by fill).
 pub fn card_hover() -> Vec<gpui::BoxShadow> {
     use gpui::{point, px};
-    if theme() != Theme::Light {
+    if !matches!(theme(), Theme::Light | Theme::MacOs) {
         return Vec::new();
     }
     vec![gpui::BoxShadow {
@@ -315,6 +318,47 @@ pub fn resolve(t: Theme, role: u32) -> u32 {
             WARN => 0x744B00,
             ERROR => 0xA8231B,
             LOCAL => 0x6B6862,
+            PROD => 0xC62F35,
+            PROD_TEXT => 0x961E17,
+            STG => 0x754D00,
+            LAB => 0x096055,
+            BROADCAST => 0x981467,
+            ON_FILL => 0xFFFFFF,
+            PROD_MARK => 0xCF2F35,
+            STG_MARK => 0xA36B00,
+            LAB_MARK => 0x0C7A6C,
+            FOLDER => 0x66738F,
+            ENV_BLUE => 0x184F8F,
+            ENV_VIOLET => 0x5A3DAE,
+            ENV_GREEN => 0x285C19,
+            ENV_ORANGE => 0x82400D,
+            ENV_SLATE => 0x4A5468,
+            other => other,
+        },
+        // macOS style (FORK-UI): white content, cool grey chrome, San Francisco blue accent; roles keep the same
+        // contrast floors as Light (tests: controls_text_and_planes_hold_the_spec_in_every_theme,
+        // every_theme_meets_contrast_on_every_plane).
+        Theme::MacOs => match role {
+            TERMINAL => 0xFFFFFF,
+            APP => 0xF0F0F2,
+            SURFACE => 0xF5F5F7,
+            RAISED => 0xFFFFFF,
+            HOVER => 0xE8E8ED,
+            SEPARATOR => 0xD4D4D9,
+            BORDER => 0xCFCFD4,
+            SEPARATOR_STRONG => 0x86868B,
+            CONTROL_BORDER => 0x7C7C81,
+            TEXT => 0x1D1D1F,
+            TEXT_SECONDARY => 0x48484D,
+            TEXT_TERTIARY => 0x5A5A5E,
+            ACCENT => 0x0058C4,
+            ACCENT_FILL => 0x0063D1,
+            ON_ACCENT => 0xFFFFFF,
+            SELECTED => 0xD9E6FF,
+            OK => 0x11612F,
+            WARN => 0x744B00,
+            ERROR => 0xA8231B,
+            LOCAL => 0x636367,
             PROD => 0xC62F35,
             PROD_TEXT => 0x961E17,
             STG => 0x754D00,
@@ -537,6 +581,7 @@ mod tests {
         assert!(Theme::HighContrast.is_dark());
         assert!(Theme::Graphite.is_dark());
         assert!(!Theme::Light.is_dark());
+        assert!(!Theme::MacOs.is_dark());
         assert!(lum(myxterm_terminal::Palette::high_contrast().background) < 0.05);
     }
 
@@ -559,11 +604,12 @@ mod tests {
         (mix(16) << 16) | (mix(8) << 8) | mix(0)
     }
 
-    const THEMES: [Theme; 4] = [
+    const THEMES: [Theme; 5] = [
         Theme::Dark,
         Theme::Light,
         Theme::HighContrast,
         Theme::Graphite,
+        Theme::MacOs,
     ];
 
     fn ratio(a: u32, b: u32) -> f64 {
@@ -817,8 +863,8 @@ mod tests {
                 (ENV_SLATE, ENV_SLATE),
             ] {
                 let alpha = match (t, tint) {
-                    (Theme::Light, PROD) => 0.14,
-                    (Theme::Light, _) => 0.10,
+                    (Theme::Light | Theme::MacOs, PROD) => 0.14,
+                    (Theme::Light | Theme::MacOs, _) => 0.10,
                     (Theme::Graphite, _) => 0.08,
                     _ => 0.16,
                 };

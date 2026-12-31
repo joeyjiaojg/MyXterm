@@ -80,11 +80,12 @@ pub(crate) fn pill(t: Theme, active: bool, fresh: bool, exited: bool, front: boo
 mod tests {
     use super::*;
 
-    const THEMES: [Theme; 4] = [
+    const THEMES: [Theme; 5] = [
         Theme::Dark,
         Theme::Light,
         Theme::HighContrast,
         Theme::Graphite,
+        Theme::MacOs,
     ];
 
     /// TAB_LOOK_R1 M4: the table, in every theme.

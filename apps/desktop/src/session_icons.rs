@@ -342,6 +342,7 @@ mod tests {
             Theme::Light,
             Theme::HighContrast,
             Theme::Graphite,
+            Theme::MacOs,
         ] {
             for (glyph, planes) in [
                 (

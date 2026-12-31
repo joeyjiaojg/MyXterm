@@ -439,6 +439,7 @@ pub(super) fn open_headless() -> (HeadlessAppContext, gpui::WindowHandle<Workspa
         "light" => theme::Theme::Light,
         "dark" => theme::Theme::Dark,
         "graphite" => theme::Theme::Graphite,
+        "macos" => theme::Theme::MacOs,
         _ => theme::Theme::HighContrast,
     });
     let mut cx = HeadlessAppContext::with_platform(

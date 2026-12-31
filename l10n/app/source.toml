@@ -2141,12 +2141,6 @@ kind = "plain"
 src = "Files and folders"
 files = ["apps/desktop/src/data_page.rs"]
 
-[msg.122f44856b8797d2]
-kind = "plain"
-ctx = "setting search words"
-src = "color, colour, dark, light, mode, appearance, high contrast, night, graphite, grey, gray, dim, soft"
-files = ["apps/desktop/src/settings_page.rs"]
-
 [msg.12367f123bd49785]
 kind = "plain"
 ctx = "palette search words"
@@ -7812,7 +7806,7 @@ files = ["apps/desktop/src/updates.rs"]
 [msg.3f7c9df0dcdf31da]
 kind = "plain"
 src = "This is a folder: Enter opens it"
-files = ["apps/desktop/src/files_panel.rs"]
+files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
 
 [msg.3f90a796071930b0]
 kind = "plain"
@@ -8230,6 +8224,11 @@ files = ["apps/desktop/src/terminal_view.rs"]
 kind = "plain"
 src = "{name}: skipped: {why}"
 files = ["apps/desktop/src/zmodem_card.rs"]
+
+[msg.4294bc4cbfeda6d6]
+kind = "plain"
+src = "Can't read the file: {e}"
+files = ["apps/desktop/src/preview_view.rs"]
 
 [msg.4295da5841439c38]
 kind = "plain"
@@ -10180,6 +10179,12 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "Snippets you saved"
 files = ["apps/desktop/src/data_page.rs"]
+
+[msg.5189e340db0b48b0]
+kind = "plain"
+ctx = "preview"
+src = "This computer"
+files = ["apps/desktop/src/preview_view.rs"]
 
 [msg.5191d8a0e9fcc8c5]
 kind = "plain"
@@ -12224,7 +12229,7 @@ files = ["apps/desktop/src/agents_file.rs"]
 [msg.61fac6fbfe722a73]
 kind = "plain"
 src = "Several items are selected: select just one file to edit"
-files = ["apps/desktop/src/files_panel.rs"]
+files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
 
 [msg.61fc6843a3423765]
 kind = "plain"
@@ -14100,6 +14105,12 @@ files = ["apps/desktop/src/tab_menu.rs"]
 kind = "safety"
 src = "There is more than one list of people in the folder, and they don't follow from each other: {files}. Ask an owner which one is right."
 files = ["apps/desktop/src/teams_words.rs"]
+
+[msg.71d8d30e9ca9d91a]
+kind = "plain"
+ctx = "setting search words"
+src = "color, colour, dark, light, mode, appearance, high contrast, night, graphite, grey, gray, dim, soft, macos, mac, apple"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.71db237bba27801f]
 kind = "plain"
@@ -18101,7 +18112,7 @@ files = ["apps/desktop/src/files_menu.rs"]
 [msg.934c9369ac86edbf]
 kind = "plain"
 src = "Select a file to edit"
-files = ["apps/desktop/src/files_panel.rs"]
+files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
 
 [msg.93513bb7c50a7d87]
 kind = "safety"
@@ -18218,6 +18229,12 @@ files = ["apps/desktop/src/sync_run.rs"]
 kind = "plain"
 src = "This tailnet has more devices than MyXterm can list."
 files = ["apps/desktop/src/tailnet_view.rs"]
+
+[msg.9442da4215a27d24]
+kind = "plain"
+ctx = "commander bar"
+src = "Edit"
+files = ["apps/desktop/src/commander.rs"]
 
 [msg.944f281fb8700e7d]
 kind = "plain"
@@ -18670,7 +18687,7 @@ files = ["apps/desktop/src/files_panel.rs"]
 [msg.97bfcf836b9e8bba]
 kind = "plain"
 src = "Folders can't be edited: select a file"
-files = ["apps/desktop/src/files_panel.rs"]
+files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
 
 [msg.97ccc6ef5c2a4f54]
 kind = "safety"
@@ -19681,6 +19698,11 @@ kind = "safety"
 src = "That terminal is watch only: nothing was switched."
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.9fb85c5d93370641]
+kind = "plain"
+src = "Copied the command and its output"
+files = ["apps/desktop/src/terminal_view.rs"]
+
 [msg.9fbf41c0edc34a96]
 kind = "plain"
 src = "Enter: send · Tab: next field · Esc: cancel this connection"
@@ -19877,7 +19899,7 @@ files = ["apps/desktop/src/auth_card/replace.rs"]
 [msg.a11603ca6eec7675]
 kind = "plain"
 src = "Select a file to preview"
-files = ["apps/desktop/src/files_panel.rs"]
+files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
 
 [msg.a1176c1a809506a2]
 kind = "safety"
@@ -20077,6 +20099,12 @@ kind = "plain"
 ctx = "settings section"
 src = "Keyboard"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.a2c2a8d00d7e5b11]
+kind = "plain"
+ctx = "commander bar"
+src = "View"
+files = ["apps/desktop/src/commander.rs"]
 
 [msg.a2cebeff425e3f81]
 kind = "plain"
@@ -20460,6 +20488,11 @@ ctx = "drag chip"
 src_one = "{n} item"
 src_other = "{n} items"
 files = ["apps/desktop/src/file_list.rs"]
+
+[msg.a5de41bc09e227b5]
+kind = "plain"
+src = "Theme: macOS"
+files = ["apps/desktop/src/palette.rs"]
 
 [msg.a5e92f97ade34059]
 kind = "plain"
@@ -21608,6 +21641,11 @@ kind = "plain"
 src = "The gateway refused this user, so the saved credential “{label}” isn't ticked now. It is unchanged. The gateway may need its own user name: Edit session, under Remote Desktop Gateway."
 files = ["apps/desktop/src/rdp_view/gateway.rs"]
 
+[msg.aef14ae113fee4c2]
+kind = "plain"
+src = "The editor didn't start: {e}"
+files = ["apps/desktop/src/commander.rs"]
+
 [msg.af0014d1b9e3e922]
 kind = "plain"
 src = "Connecting to {address}…"
@@ -21942,7 +21980,7 @@ files = ["apps/desktop/src/web_tab.rs"]
 [msg.b0ea8f85813791e9]
 kind = "plain"
 src = "Several items are selected: select just one file to preview"
-files = ["apps/desktop/src/files_panel.rs"]
+files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
 
 [msg.b100bfc92e6cb497]
 kind = "plain"
@@ -22461,11 +22499,6 @@ files = ["apps/desktop/src/web_session.rs", "apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "The server refused the saved password ({reason}). It isn't sent again until you update it in Credentials."
 files = ["apps/desktop/src/ftp_card.rs"]
-
-[msg.b50ae0cd67683daf]
-kind = "plain"
-src = "Follow the system, or always dark, graphite (softer greys), light or high contrast."
-files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.b50e14a354124499]
 kind = "safety"
@@ -28059,6 +28092,11 @@ kind = "button"
 src = "Take off…"
 files = ["apps/desktop/src/teams_page.rs"]
 
+[msg.e04899310d85fadf]
+kind = "plain"
+src = "Follow the system, or always dark, graphite (softer greys), light, high contrast or macOS style."
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.e0619f5909230a69]
 kind = "plain"
 src = "Editor command"
@@ -29163,7 +29201,7 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 [msg.e877579972349a40]
 kind = "plain"
 src = "An unencrypted copy of “{name}” stays on this computer until you stop tracking it."
-files = ["apps/desktop/src/files_panel.rs"]
+files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
 
 [msg.e87d5f8cdaa4df7b]
 kind = "safety"
@@ -29324,6 +29362,12 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "Can't make a shortcut: {why}"
 files = ["apps/desktop/src/desktop_shortcut.rs"]
+
+[msg.e9099ee7aed01446]
+kind = "plain"
+ctx = "theme menu"
+src = "macOS"
+files = ["apps/desktop/src/palette.rs", "apps/desktop/src/settings_page.rs", "apps/desktop/src/workspace.rs"]
 
 [msg.e92267b7e319ff78]
 kind = "plain"
@@ -30043,7 +30087,7 @@ files = ["apps/desktop/src/files_menu.rs"]
 [msg.eedec9e3592588ea]
 kind = "plain"
 src = "A preview needs SFTP"
-files = ["apps/desktop/src/files_panel.rs"]
+files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
 
 [msg.eee5b9ba4d433cff]
 kind = "plain"
@@ -30654,6 +30698,11 @@ files = ["apps/desktop/src/rdp_files.rs"]
 kind = "plain"
 src = "They connect a few at a time ({max} at once); a failed sign-in pauses the rest."
 files = ["apps/desktop/src/cold.rs"]
+
+[msg.f3ad99f8ac35ad0d]
+kind = "plain"
+src = "Copy command and output"
+files = ["apps/desktop/src/palette.rs"]
 
 [msg.f3cc1f8cc8e84868]
 kind = "plain"

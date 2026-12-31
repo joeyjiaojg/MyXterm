@@ -53,7 +53,7 @@ acceptance = '''
 Regression requirements: REG-025
 '''
 wave = 2
-notes = "v0.3 (2026-11-27): terminal schemes Palette::dark (default, MyXterm Night on #101319), light, high_contrast with a WCAG contrast unit test (ANSI 1-7/9-15 >= 4.5:1, bright black >= 3:1; HC all >= 7:1). Not wired to a runtime theme switch; UI chrome themes, accents and import not started. | 2026-12-12 (TERM-126): acceptance 4 in part: Settings > Terminal > Colour scheme is independent of the UI theme (Automatic follows it; MyXterm Night, Day, Night HC and two new original schemes, Slate (dark) and Sand (light), stay whatever the theme). Every scheme passes the crates/highlight contrast guard and the terminal palette tests; identity strip and PROD colours do not change with it. Scheme import (and the fuzzed import) is still to do. | 2026-12-27: Graphite, a softer second dark theme (theme.rs, same contrast tests as Dark), with the terminal schemes MyXterm Graphite and MyXterm Graphite Black."
+notes = "v0.3 (2026-11-27): terminal schemes Palette::dark (default, MyXterm Night on #101319), light, high_contrast with a WCAG contrast unit test (ANSI 1-7/9-15 >= 4.5:1, bright black >= 3:1; HC all >= 7:1). Not wired to a runtime theme switch; UI chrome themes, accents and import not started. | 2026-12-12 (TERM-126): acceptance 4 in part: Settings > Terminal > Colour scheme is independent of the UI theme (Automatic follows it; MyXterm Night, Day, Night HC and two new original schemes, Slate (dark) and Sand (light), stay whatever the theme). Every scheme passes the crates/highlight contrast guard and the terminal palette tests; identity strip and PROD colours do not change with it. Scheme import (and the fuzzed import) is still to do. | 2026-12-27: Graphite, a softer second dark theme (theme.rs, same contrast tests as Dark), with the terminal schemes MyXterm Graphite and MyXterm Graphite Black. | 2026-12-31 (fork): macOS-style light theme, Theme::MacOs / ThemeChoice::MacOs (the default; settings.toml theme = \"macos\"), macOS system colours (window 0xF0F0F2, surfaces 0xF5F5F7/0xFFFFFF, labels 0x1D1D1F, accent 0x0063D1, selection 0xD9E6FF), in the Themes menu, command box, Settings > Appearance (also macOS/mac/apple synonyms) and the contrast guard; the light-theme checks (field fills, scrim, elevation, card hover) treat it as light."
 
 [[feature]]
 id = "APP-003"
@@ -3870,11 +3870,11 @@ id = "SFTP-111"
 name = "View (F3) and edit (F4) in Commander"
 area = "files"
 tier = "P1"
-status = "planned"
-test_status = "none"
+status = "implemented"
+test_status = "partial"
 mobaxterm = "both"
 source = "Found in testing 2026-12-28"
-notes = "The Files panel has both; accounts that may only use SFTP open in Commander, so they have no editor today."
+notes = "The Files panel has both; accounts that may only use SFTP open in Commander, so they have no editor today. | 2026-12-31 (fork): F3 and F4 in a Commander list, plus View and Edit buttons in the function bar. Same checks and notices as the Files panel: one selected file, not a folder, SFTP ready for preview, SFTP (not SCP) and the edit size/count limits for editing. Remote F3 opens a preview tab over the Commander's connection (PreviewView::new), remote F4 downloads a tracked copy and opens the editor (FileConn::edit_open, secret-file notice); local F3 opens a preview tab read straight from disk (PreviewView::new_local, at most MAX_PREVIEW_BYTES), local F4 opens the file itself in the editor set in Settings. Tests: commander::tests::the_key_map_is_total_commander_with_safe_aliases (f3/f4); the preview/editor paths themselves are the Files panel's."
 acceptance = '''
 1. F3 shows and F4 edits the selected file on either side, with the limits and checks of the Files panel. [all]
 '''
@@ -3928,11 +3928,11 @@ id = "TERM-148"
 name = "Copy a command together with its output"
 area = "terminal"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "implemented"
+test_status = "passing"
 mobaxterm = "none"
 source = "docs/research 2026-12-25 (OxideTerm)"
-notes = "Needs shell marks (OSC 133), like the copy of the last output today."
+notes = "Needs shell marks (OSC 133), like the copy of the last output today. | 2026-12-31 (fork): action CopyCommandWithOutput / \"a-copy-cmd-output\" (\"Copy command and output\", Edit menu and the command box, no default chord). marks::last_command_with_output walks back from the last output mark, takes the command line from its first row (wrapped rows joined, prompt skipped), and joins it with last_output. Without marks it says so, like Copy last command output. Tests: terminal feed::tests::bash_style_marks_land_on_prompt_rows_with_exit_codes and the_command_line_wraps_with_its_output."
 acceptance = '''
 1. One menu entry copies the command line and what it printed. [all]
 '''

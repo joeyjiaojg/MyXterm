@@ -16,7 +16,7 @@ use gpui::{
     ScrollStrategy, UniformListScrollHandle, WeakEntity, Window, div, img, prelude::*, px,
     uniform_list,
 };
-use myxterm_files::Preview;
+use myxterm_files::{MAX_PREVIEW_BYTES, Preview};
 use myxterm_l10n::{tr, trn};
 use myxterm_preview::{Encoding, Refused, Shown, Table, Text};
 use std::ops::Range;
@@ -44,6 +44,8 @@ enum State {
 
 pub(crate) struct PreviewView {
     fc: WeakEntity<FileConn>,
+    /// A file on this computer (F3 in Commander's local panel): read straight from disk, no connection.
+    local: Option<std::path::PathBuf>,
     label: String,
     environment: Option<String>,
     /// The path asked for (Reload asks for it again).
@@ -91,6 +93,7 @@ impl PreviewView {
         ];
         let mut v = PreviewView {
             fc: fc.downgrade(),
+            local: None,
             label,
             environment,
             path: path.clone(),
@@ -114,8 +117,38 @@ impl PreviewView {
         v
     }
 
+    /// A file on this computer (F3 in Commander's local panel), read into memory like a remote one.
+    pub(crate) fn new_local(path: std::path::PathBuf, cx: &mut Context<Self>) -> PreviewView {
+        let asked = path.to_string_lossy().into_owned();
+        let subs = vec![cx.on_release(|v, cx| v.drop_picture(cx))];
+        let mut v = PreviewView {
+            fc: WeakEntity::new_invalid(),
+            local: Some(path),
+            label: tr!(ctx = "preview", "This computer").to_string(),
+            environment: None,
+            path: asked.clone(),
+            asked,
+            generation: 0,
+            state: State::Loading,
+            size: None,
+            mtime: None,
+            complete: true,
+            plain: false,
+            rows: None,
+            widest: 0,
+            find: None,
+            missed: false,
+            note: None,
+            scroll: UniformListScrollHandle::new(),
+            focus: cx.focus_handle(),
+            _subs: subs,
+        };
+        v.load(cx);
+        v
+    }
+
     pub(crate) fn title(&self) -> String {
-        let name = self.asked.rsplit('/').next().unwrap_or(&self.asked);
+        let name = self.asked.rsplit(['/', '\\']).next().unwrap_or(&self.asked);
         display_name(name).into_owned()
     }
 
@@ -125,7 +158,12 @@ impl PreviewView {
 
     /// The tab shows this file of this connection.
     pub(crate) fn is_for(&self, fc: &Entity<FileConn>, path: &str) -> bool {
-        self.asked == path && self.fc.entity_id() == fc.entity_id()
+        self.local.is_none() && self.asked == path && self.fc.entity_id() == fc.entity_id()
+    }
+
+    /// The tab shows this file on this computer.
+    pub(crate) fn is_for_local(&self, path: &std::path::Path) -> bool {
+        self.local.as_deref() == Some(path)
     }
 
     fn load(&mut self, cx: &mut Context<Self>) {
@@ -133,6 +171,27 @@ impl PreviewView {
         self.drop_picture(cx);
         self.note = None;
         self.generation = GENERATION.fetch_add(1, Ordering::Relaxed);
+        let generation = self.generation;
+        if let Some(path) = self.local.clone() {
+            self.state = State::Loading;
+            let read = cx.background_spawn(async move { read_local(&path) });
+            cx.spawn(async move |v, cx| {
+                let got = read.await;
+                let _ = v.update(cx, |v, cx| {
+                    if v.generation != generation {
+                        return;
+                    }
+                    match got {
+                        Ok(p) => v.arrived(Arc::new(p), cx),
+                        Err(why) => v.state = State::Failed(why),
+                    }
+                    cx.notify();
+                });
+            })
+            .detach();
+            cx.notify();
+            return;
+        }
         let (path, generation) = (self.asked.clone(), self.generation);
         let asked = (self.fc)
             .update(cx, |c, _| c.preview(path, generation))
@@ -147,7 +206,8 @@ impl PreviewView {
 
     /// F5. What is shown stays while the connection can't read it again.
     pub(crate) fn reload(&mut self, cx: &mut Context<Self>) {
-        let ready = (self.fc.upgrade()).is_some_and(|c| matches!(c.read(cx).conn, Conn::Ready));
+        let ready = self.local.is_some()
+            || (self.fc.upgrade()).is_some_and(|c| matches!(c.read(cx).conn, Conn::Ready));
         if ready || matches!(self.state, State::Failed(_)) {
             self.load(cx);
         } else {
@@ -160,7 +220,7 @@ impl PreviewView {
     }
 
     fn forget(&self, cx: &mut App) {
-        if matches!(self.state, State::Loading) {
+        if self.local.is_none() && matches!(self.state, State::Loading) {
             let generation = self.generation;
             let _ = self.fc.update(cx, |c, _| c.forget_preview(generation));
         }
@@ -796,6 +856,31 @@ impl Render for PreviewView {
             .children(self.find_bar(cx))
             .child(div().flex_1().min_h_0().child(self.body(cx)))
     }
+}
+
+/// A file on this computer, read the way a remote preview reads one: at most [`MAX_PREVIEW_BYTES`] into memory.
+fn read_local(path: &std::path::Path) -> Result<Preview, String> {
+    use std::io::Read;
+    let meta = std::fs::metadata(path).map_err(|e| tr!("Can't read the file: {e}", e = e))?;
+    let size = meta.len();
+    let mtime = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs().min(u32::MAX as u64) as u32);
+    let file = std::fs::File::open(path).map_err(|e| tr!("Can't read the file: {e}", e = e))?;
+    let mut data = Vec::new();
+    file.take(MAX_PREVIEW_BYTES)
+        .read_to_end(&mut data)
+        .map_err(|e| tr!("Can't read the file: {e}", e = e))?;
+    let complete = data.len() as u64 >= size;
+    Ok(Preview {
+        path: path.to_string_lossy().into_owned(),
+        size: Some(size),
+        mtime,
+        data,
+        complete,
+    })
 }
 
 /// Room for `n` signs, within reason: a long cell is cut with an ellipsis.

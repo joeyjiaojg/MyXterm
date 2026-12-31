@@ -147,6 +147,7 @@ fn theme_menu_child(cx: &mut TestAppContext) {
         "theme-row-a-theme-graphite",
         "theme-row-a-theme-light",
         "theme-row-a-theme-hc",
+        "theme-row-a-theme-macos",
         "theme-menu-line",
         "theme-row-a-term-scheme",
         "theme-row-a-settings",
@@ -160,6 +161,7 @@ fn theme_menu_child(cx: &mut TestAppContext) {
         "theme-check-a-theme-graphite",
         "theme-check-a-theme-light",
         "theme-check-a-theme-hc",
+        "theme-check-a-theme-macos",
     ];
     let marks = (marked.iter()).filter(|w| cx.debug_bounds(w).is_some());
     assert_eq!(marks.count(), 1);

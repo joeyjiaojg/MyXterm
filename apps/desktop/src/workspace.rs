@@ -799,6 +799,7 @@ const CHECKED_COMMANDS: &[&str] = &[
     "a-theme-graphite",
     "a-theme-light",
     "a-theme-hc",
+    "a-theme-macos",
 ];
 
 /// Issue #391: a terminal pane's right-click menu: (palette command, row id), `None` for a separator. Labels,
@@ -1373,6 +1374,7 @@ fn apply_theme(choice: crate::app_settings::ThemeChoice, window: &Window) {
         ThemeChoice::Light => Theme::Light,
         ThemeChoice::HighContrast => Theme::HighContrast,
         ThemeChoice::Graphite => Theme::Graphite,
+        ThemeChoice::MacOs => Theme::MacOs,
         ThemeChoice::System => match window.appearance() {
             gpui::WindowAppearance::Light | gpui::WindowAppearance::VibrantLight => Theme::Light,
             _ => Theme::Dark,
@@ -5796,20 +5798,83 @@ impl Workspace {
         .and_then(|p| p.conn.clone()) else {
             return;
         };
+        self.open_preview_fc(&fc, path.into(), Some(ti), window, cx);
+    }
+
+    /// A preview tab of `path` over `fc` (SFTP-004, SFTP-111): one already showing it comes to the front; else a new
+    /// one beside tab `near` when that tab is in the main window, at the end otherwise.
+    fn open_preview_fc(
+        &mut self,
+        fc: &Entity<FileConn>,
+        path: String,
+        near: Option<usize>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let open = (self.tabs.iter())
-            .position(|t| matches!(t, Tab::Preview(v) if v.read(cx).is_for(&fc, path)));
+            .position(|t| matches!(t, Tab::Preview(v) if v.read(cx).is_for(fc, &path)));
         let at = match open {
             Some(i) => i,
             None => {
-                let v = cx.new(|cx| crate::preview_view::PreviewView::new(&fc, path.into(), cx));
-                // Like Commander: beside its SSH tab, or in the main window for a detached one.
-                match self.strip_of(ti) {
-                    MAIN_STRIP => self.insert_tab(MAIN_STRIP, ti + 1, Tab::Preview(v)),
+                let v = cx.new(|cx| crate::preview_view::PreviewView::new(fc, path, cx));
+                match near {
+                    Some(ti) if self.strip_of(ti) == MAIN_STRIP => {
+                        self.insert_tab(MAIN_STRIP, ti + 1, Tab::Preview(v))
+                    }
                     _ => self.push_tab(MAIN_STRIP, Tab::Preview(v)),
                 }
             }
         };
         self.activate(at, window, cx);
+    }
+
+    /// A preview tab of a file on this computer (F3 in Commander's local panel, SFTP-111): read into memory, no
+    /// connection; one already showing it comes to the front.
+    fn open_local_preview(
+        &mut self,
+        path: std::path::PathBuf,
+        near: Option<usize>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let open = (self.tabs.iter())
+            .position(|t| matches!(t, Tab::Preview(v) if v.read(cx).is_for_local(&path)));
+        let at = match open {
+            Some(i) => i,
+            None => {
+                let v = cx.new(|cx| crate::preview_view::PreviewView::new_local(path, cx));
+                match near {
+                    Some(ti) if self.strip_of(ti) == MAIN_STRIP => {
+                        self.insert_tab(MAIN_STRIP, ti + 1, Tab::Preview(v))
+                    }
+                    _ => self.push_tab(MAIN_STRIP, Tab::Preview(v)),
+                }
+            }
+        };
+        self.activate(at, window, cx);
+    }
+
+    /// A Commander's F3 (SFTP-111): a preview tab of the file, remote over its connection or local on this computer.
+    pub(super) fn wire_commander(
+        &mut self,
+        commander: &Entity<CommanderView>,
+        cx: &mut Context<Self>,
+    ) {
+        let sub = self.hub_subscribe(
+            commander,
+            cx,
+            move |ws, v, ev: &crate::commander::CommanderEvent, window, cx| {
+                let crate::commander::CommanderEvent::Preview { local, path } = ev;
+                let near = (ws.tabs.iter()).position(|t| matches!(t, Tab::Commander(c) if c == v));
+                if *local {
+                    ws.open_local_preview(std::path::PathBuf::from(path), near, window, cx);
+                } else {
+                    let fc = v.read(cx).connection().clone();
+                    ws.open_preview_fc(&fc, path.clone(), near, window, cx);
+                }
+            },
+        );
+        self._subs.push(sub);
     }
 
     /// "Open in Commander" (SFTP-005): a Commander tab over the SFTP connection of the SSH pane showing `view`, bound
@@ -5864,6 +5929,7 @@ impl Workspace {
         }
         let weak = view.downgrade();
         let commander = cx.new(|cx| CommanderView::new(fc, weak, title, cx));
+        self.wire_commander(&commander, cx);
         // Right after its SSH tab, so the pair stays together in the tab bar. A detached window holds terminal tabs
         // only (issue #342 step 2b): from there Commander opens at the end of the main window's tabs.
         let s = self.strip_of(ti);
@@ -8769,6 +8835,9 @@ impl Workspace {
             .on_action(cx.listener(|ws, _: &ThemeHighContrast, window, cx| {
                 ws.set_theme_choice(crate::app_settings::ThemeChoice::HighContrast, window, cx)
             }))
+            .on_action(cx.listener(|ws, _: &ThemeMacOs, window, cx| {
+                ws.set_theme_choice(crate::app_settings::ThemeChoice::MacOs, window, cx)
+            }))
             .on_action(cx.listener(|ws, _: &FocusPrevControl, window, cx| {
                 ws.tab_nav = true;
                 window.focus_prev(cx)
@@ -10135,7 +10204,7 @@ impl Workspace {
     ) -> gpui::AnyElement {
         let open = self.is_open(&e.id, cx);
         let selected = self.selected.as_deref() == Some(e.id.as_str());
-        let light = theme::theme() == theme::Theme::Light;
+        let light = matches!(theme::theme(), theme::Theme::Light | theme::Theme::MacOs);
         let entry = e.clone();
         let edge = card_edge(e.environment.as_deref());
         let own_icon = crate::session_icons::chosen_glyph(e);
@@ -11937,6 +12006,7 @@ impl Workspace {
             "a-theme-graphite" => self.theme_choice == T::Graphite,
             "a-theme-light" => self.theme_choice == T::Light,
             "a-theme-hc" => self.theme_choice == T::HighContrast,
+            "a-theme-macos" => self.theme_choice == T::MacOs,
             _ => false,
         }
     }
@@ -13267,6 +13337,11 @@ impl Workspace {
                         Some(tr!(ctx = "theme menu", "Light")),
                     ),
                     ("a-theme-hc", "contrast", Some(tr!("High contrast"))),
+                    (
+                        "a-theme-macos",
+                        "theme",
+                        Some(tr!(ctx = "theme menu", "macOS")),
+                    ),
                     // Not themes: actions under a line, with the names they have everywhere (TAB_LOOK_R1 S8, C1).
                     ("a-term-scheme", "terminal", None),
                     ("a-settings", "gear", None),

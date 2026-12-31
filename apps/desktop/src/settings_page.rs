@@ -228,12 +228,13 @@ pub(crate) const SETTINGS: [SettingDef; 85] = [
         section: "Appearance", // l10n: not-ui section key; shown through section_title()
         label: Msg(|| tr!("Theme").into()),
         help: Msg(|| {
-            tr!("Follow the system, or always dark, graphite (softer greys), light or high contrast.").into()
+            tr!("Follow the system, or always dark, graphite (softer greys), light, high contrast or macOS style.")
+                .into()
         }),
         synonyms: Syns(|| {
             tr!(
                 ctx = "setting search words",
-                "color, colour, dark, light, mode, appearance, high contrast, night, graphite, grey, gray, dim, soft"
+                "color, colour, dark, light, mode, appearance, high contrast, night, graphite, grey, gray, dim, soft, macos, mac, apple"
             )
         }),
         needs: Needs::Now,
@@ -3664,6 +3665,12 @@ impl Workspace {
                 ThemeChoice::HighContrast,
                 "contrast",
                 tr!(ctx = "setting value", "High contrast"),
+            ),
+            (
+                "set-theme-macos",
+                ThemeChoice::MacOs,
+                "theme",
+                tr!(ctx = "theme menu", "macOS"),
             ),
         ] {
             let on = self.theme_choice == choice;

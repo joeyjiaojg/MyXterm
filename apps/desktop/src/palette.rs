@@ -40,7 +40,13 @@ const MENU_GROUPS: &[&[&str]] = &[
     &["a-reconnect"],
     &["a-close"],
     // Edit
-    &["a-copy", "a-paste", "a-type-clipboard", "a-copy-output"],
+    &[
+        "a-copy",
+        "a-paste",
+        "a-type-clipboard",
+        "a-copy-output",
+        "a-copy-cmd-output",
+    ],
     &["a-find", "a-prev-prompt", "a-next-prompt", "a-links"],
     &["a-save-out", "a-save-html"],
     &["a-clear"],
@@ -570,6 +576,14 @@ pub(crate) fn commands_of(store: bool) -> Vec<Cmd> {
             tr!("Copy last command output"),
             CopyLastOutput
         ),
+        // TERM-148: the command line and what it printed, one entry.
+        c!(
+            "a-copy-cmd-output",
+            EDIT,
+            "copy",
+            tr!("Copy command and output"),
+            CopyCommandWithOutput
+        ),
         // TERM-123: palette only (the menus are at their 12-row cap).
         p!(
             "a-line-times",
@@ -910,6 +924,15 @@ pub(crate) fn commands_of(store: bool) -> Vec<Cmd> {
             "eye",
             tr!("Theme: high contrast"),
             ThemeHighContrast
+        ),
+        // FORK-UI: the macOS-style light interface, the default of this fork.
+        i!(
+            tr!(ctx = "theme menu", "macOS"),
+            "a-theme-macos",
+            VIEW,
+            "theme",
+            tr!("Theme: macOS"),
+            ThemeMacOs
         ),
         // TERM-101: what its key does, for a desktop that keeps the key and for finding it at all.
         p!(

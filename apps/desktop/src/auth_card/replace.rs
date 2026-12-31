@@ -2048,6 +2048,7 @@ mod tests {
             Theme::HighContrast,
             Theme::Graphite,
             Theme::Dark,
+            Theme::MacOs,
         ] {
             set_theme(theme);
             for env in [None, Some("prod")] {

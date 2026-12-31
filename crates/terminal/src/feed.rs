@@ -329,6 +329,23 @@ mod tests {
             marks::last_output(&t).as_deref(),
             Some("grep: y: No such file")
         );
+        assert_eq!(
+            marks::last_command_with_output(&t).as_deref(),
+            Some("grep x y\ngrep: y: No such file")
+        );
+    }
+
+    #[test]
+    fn the_command_line_wraps_with_its_output() {
+        // TERM-148: a command longer than the row (soft-wrapped) is copied whole, prompt left out.
+        let mut t = term(10, 8, 1000);
+        let mut f = feeder();
+        let s = "\x1b]133;A\x07$ \x1b]133;B\x07one two three\r\n\x1b]133;C\x07out\r\n\x1b]133;D;0\x07\x1b]133;A\x07$ \x1b]133;B\x07";
+        f.feed(&mut t, s.as_bytes());
+        assert_eq!(
+            marks::last_command_with_output(&t).as_deref(),
+            Some("one two three\nout")
+        );
     }
 
     #[test]

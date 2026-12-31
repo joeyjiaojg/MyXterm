@@ -2643,6 +2643,7 @@ mod tests {
             theme::Theme::Light,
             theme::Theme::HighContrast,
             theme::Theme::Graphite,
+            theme::Theme::MacOs,
         ] {
             theme::set_theme(theme);
             for e in events.clone() {

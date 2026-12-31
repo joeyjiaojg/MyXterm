@@ -13,16 +13,20 @@ use myxterm_l10n::tr;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-/// User's theme choice. `System` follows the OS light/dark appearance.
+/// User's theme choice. `System` follows the OS light/dark appearance; `MacOs` is the macOS-style light interface
+/// (FORK-UI), the default of this fork.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum ThemeChoice {
-    #[default]
     System,
     Dark,
     Light,
     HighContrast,
     Graphite,
+    /// macOS-style light chrome: white content, cool grey bars, SF blue accent.
+    #[default]
+    #[serde(rename = "macos")]
+    MacOs,
 }
 
 /// Which program opens RDP sessions left on "As in Settings".
@@ -1358,13 +1362,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn theme_choice_round_trips_and_defaults_to_system() {
+    fn theme_choice_round_trips_and_defaults_to_macos() {
         let s: Settings = toml::from_str("").expect("empty");
-        assert_eq!(s.theme, ThemeChoice::System);
+        assert_eq!(s.theme, ThemeChoice::MacOs);
         let s: Settings = toml::from_str("theme = \"high-contrast\"").expect("hc");
         assert_eq!(s.theme, ThemeChoice::HighContrast);
+        let s: Settings = toml::from_str("theme = \"macos\"").expect("macos");
+        assert_eq!(s.theme, ThemeChoice::MacOs);
+        let s: Settings = toml::from_str("theme = \"system\"").expect("system");
+        assert_eq!(s.theme, ThemeChoice::System);
         let back = toml::to_string(&s).expect("ser");
-        assert!(back.contains("high-contrast"));
+        assert!(back.contains("\"system\""));
+        let back = toml::to_string(&Settings::default()).expect("ser");
+        assert!(back.contains("\"macos\""));
     }
 
     /// VNC opens in the built-in tab by default, like RDP; a file without the key reads as built-in, and the system
@@ -2084,7 +2094,7 @@ mod tests {
         );
         assert!(s.logging.enabled, "logging stays on");
         assert_eq!(s.logging.rotate_mb, 10);
-        assert_eq!(s.theme, ThemeChoice::System);
+        assert_eq!(s.theme, ThemeChoice::MacOs);
         s.files_auto_open = false;
         f.save(&s).expect("save");
         let text = std::fs::read_to_string(&p).expect("read");

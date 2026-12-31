@@ -4830,11 +4830,13 @@ impl SessionEditor {
             .p(px(2.0))
             .gap(px(2.0))
             .rounded(px(size::R_LG))
-            .bg(c(if theme::theme() == theme::Theme::Light {
-                color::HOVER
-            } else {
-                color::APP
-            }));
+            .bg(c(
+                if matches!(theme::theme(), theme::Theme::Light | theme::Theme::MacOs) {
+                    color::HOVER
+                } else {
+                    color::APP
+                },
+            ));
         let mut items = Vec::new();
         let custom_at = choices.len();
         // One chip lit: the first that matches (a label named "Live" is also the PROD chip's word).
@@ -7637,11 +7639,13 @@ impl Render for SessionEditor {
                 .mx_5()
                 .p(px(2.0))
                 .rounded(px(size::R_LG))
-                .bg(c(if theme::theme() == theme::Theme::Light {
-                    color::HOVER
-                } else {
-                    color::APP
-                }))
+                .bg(c(
+                    if matches!(theme::theme(), theme::Theme::Light | theme::Theme::MacOs) {
+                        color::HOVER
+                    } else {
+                        color::APP
+                    },
+                ))
                 .flex()
                 .gap(px(2.0)),
             kind_items,
@@ -7769,11 +7773,13 @@ impl Render for SessionEditor {
                     .w(px(SHEET_W))
                     .max_w(gpui::relative(SHEET_MAX))
                     .max_h(gpui::relative(SHEET_MAX))
-                    .bg(c(if theme::theme() == theme::Theme::Light {
-                        color::SURFACE
-                    } else {
-                        color::RAISED
-                    }))
+                    .bg(c(
+                        if matches!(theme::theme(), theme::Theme::Light | theme::Theme::MacOs) {
+                            color::SURFACE
+                        } else {
+                            color::RAISED
+                        },
+                    ))
                     .border_1()
                     .border_color(c(color::BORDER))
                     .rounded(px(size::R_XL))

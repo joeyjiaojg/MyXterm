@@ -1381,11 +1381,16 @@ impl Render for NettoolsView {
             .p(px(2.0))
             .gap(px(2.0))
             .rounded(px(crate::theme::size::R_LG))
-            .bg(c(if crate::theme::theme() == crate::theme::Theme::Light {
-                color::HOVER
-            } else {
-                color::APP
-            }));
+            .bg(c(
+                if matches!(
+                    crate::theme::theme(),
+                    crate::theme::Theme::Light | crate::theme::Theme::MacOs
+                ) {
+                    color::HOVER
+                } else {
+                    color::APP
+                },
+            ));
         for (i, (tool, label, icon_name)) in TOOLS.iter().copied().enumerate() {
             if !tool.here() {
                 continue;

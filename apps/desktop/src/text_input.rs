@@ -1485,7 +1485,7 @@ impl TextInput {
 /// The fill of an enabled input in a theme (DES-007 §5.6): raised white on Light, the inset on dark themes.
 /// Shared by [`TextInput`] and [`crate::secure_input::SecureInput`] so a password field never looks disabled.
 pub fn field_fill(t: theme::Theme) -> u32 {
-    if t == theme::Theme::Light {
+    if matches!(t, theme::Theme::Light | theme::Theme::MacOs) {
         color::RAISED
     } else {
         color::APP

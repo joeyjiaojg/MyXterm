@@ -154,6 +154,7 @@ pub(crate) fn table_of(store: bool, mac: bool) -> Vec<Def> {
         def!("previous-prompt", "a-prev-prompt", ["cmd-up"], ["ctrl-shift-pageup"], PrevPrompt, TERMINAL),
         def!("next-prompt", "a-next-prompt", ["cmd-down"], ["ctrl-shift-pagedown"], NextPrompt, TERMINAL),
         def!("copy-last-output", "a-copy-output", [], [], CopyLastOutput),
+        def!("copy-command-output", "a-copy-cmd-output", [], [], CopyCommandWithOutput),
         def!("line-times", "a-line-times", [], [], ToggleLineTimes),
         def!("copy-with-line-times", "a-copy-times", [], [], CopyWithTimes),
         // Only while the pane doesn't wrap long lines (TERM-146): otherwise the chords go to the program as before. Off
@@ -222,6 +223,7 @@ pub(crate) fn table_of(store: bool, mac: bool) -> Vec<Def> {
         def!("theme-graphite", "a-theme-graphite", [], [], ThemeGraphite),
         def!("theme-light", "a-theme-light", [], [], ThemeLight),
         def!("theme-high-contrast", "a-theme-hc", [], [], ThemeHighContrast),
+        def!("theme-macos", "a-theme-macos", [], [], ThemeMacOs),
         // Pane menu. ⌘D / ⌘⇧D split like iTerm2. Off macOS Ctrl+Shift+D / Ctrl+Shift+S, a pair side by side: no
         // Alt+Shift chord there, because Alt+Shift switches the keyboard layout (BUG-048, `off_mac_no_alt_shift_chords`).
         def!("split-right", "a-split-r", ["cmd-d"], ["ctrl-shift-d"], SplitRight),

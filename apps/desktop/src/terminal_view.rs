@@ -6,10 +6,10 @@ use crate::keys::{self, Mods};
 use crate::reconnect::{Ask, Link, Phase, Press, Request};
 use crate::theme::{self, c, color, lit, size};
 use crate::{
-    ClearScrollback, Copy, CopyLastOutput, CopyMode, CopyWithTimes, DismissPaneNotes, Find,
-    FocusLinks, NextPrompt, Paste, PickText, PrevPrompt, ScrollLeft, ScrollRight, SendBreak,
-    SendSavedPassword, ShowPaneIdentity, StartXQuartz, SuggestCommand, ToggleLineTimes,
-    ToggleQuietWatch, ToggleWatchOnly, ZoomIn, ZoomOut, ZoomReset,
+    ClearScrollback, Copy, CopyCommandWithOutput, CopyLastOutput, CopyMode, CopyWithTimes,
+    DismissPaneNotes, Find, FocusLinks, NextPrompt, Paste, PickText, PrevPrompt, ScrollLeft,
+    ScrollRight, SendBreak, SendSavedPassword, ShowPaneIdentity, StartXQuartz, SuggestCommand,
+    ToggleLineTimes, ToggleQuietWatch, ToggleWatchOnly, ZoomIn, ZoomOut, ZoomReset,
 };
 use find_bar::{FindBar, FindBarEvent};
 use futures::StreamExt;
@@ -5037,6 +5037,33 @@ impl TerminalView {
         cx.notify();
     }
 
+    /// TERM-148: the last command line together with what it printed, from the shell's OSC 133 marks.
+    fn copy_command_with_output(
+        &mut self,
+        _: &CopyCommandWithOutput,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.break_note = Some(
+            match self.session.last_command_with_output() {
+                Some(text) => {
+                    cx.write_to_clipboard(ClipboardItem::new_string(text));
+                    (
+                        myxterm_l10n::tr!("Copied the command and its output").into(),
+                        false,
+                    )
+                }
+                None => (
+                    myxterm_l10n::tr!("No command output found (needs shell integration, OSC 133)")
+                        .into(),
+                    false,
+                ),
+            }
+            .into(),
+        );
+        cx.notify();
+    }
+
     fn mouse_up(&mut self, ev: &MouseUpEvent, _window: &mut Window, cx: &mut Context<Self>) {
         self.sb_release(cx);
         if self.mouse_release(mouse::Button::Left, ev, cx) {
@@ -7591,6 +7618,7 @@ impl Render for TerminalView {
                         cx.listener(|this, _: &NextPrompt, _, cx| this.jump_prompt(false, cx)),
                     )
                     .on_action(cx.listener(Self::copy_last_output))
+                    .on_action(cx.listener(Self::copy_command_with_output))
                     .on_action(cx.listener(Self::toggle_line_times))
                     .on_action(cx.listener(Self::toggle_watch))
                     .on_action(cx.listener(Self::toggle_copy_mode))

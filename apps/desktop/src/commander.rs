@@ -10,7 +10,7 @@
 //! is reachable, and is labelled permanent where it isn't. Drag between panels is the same card as F5.
 //!
 //! Keyboard (list focused): Tab switches panel · Enter opens · Backspace up · Space/Insert mark · Shift+arrows extend ·
-//! Cmd/Ctrl+A all · F5 copy · F6 move (UI_SPEC §6 amendment: Shift+F6 still cycles regions) · F7 new folder · F8
+//! Cmd/Ctrl+A all · F3 view · F4 edit · F5 copy · F6 move (UI_SPEC §6 amendment: Shift+F6 still cycles regions) · F7 new folder · F8
 //! delete · F2 rename · Shift+Tab the queue (`commander_queue.rs`) · Cmd/Ctrl+R refresh · Cmd/Ctrl+L path · a letter jumps to a name. Every F-key has a non-F chord
 //! and a button in the function bar (MacBooks need Fn for F-keys).
 //!
@@ -42,14 +42,16 @@ mod login_card;
 #[path = "commander_queue.rs"]
 mod queue;
 use gpui::{
-    App, Context, Entity, FocusHandle, Focusable, FontWeight, KeyDownEvent, Modifiers, MouseButton,
-    MouseDownEvent, Subscription, WeakEntity, Window, canvas, div, prelude::*, px, relative,
+    App, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight, KeyDownEvent,
+    Modifiers, MouseButton, MouseDownEvent, Subscription, WeakEntity, Window, canvas, div,
+    prelude::*, px, relative,
 };
 use myxterm_file_login::{Act, Refusal, Target, Transport, s3_refuses};
 use myxterm_files::compare::compare;
 use myxterm_files::drives::{self, Drives};
 use myxterm_files::{
-    DeleteItem, ExistingFolder, FileEntry, Mode, Op, join_remote, local, parent_remote,
+    DeleteItem, ExistingFolder, FileEntry, MAX_EDIT_BYTES, Mode, Op, join_remote, local,
+    parent_remote,
 };
 use myxterm_l10n::{tr, trn};
 use queue::QueueRow;
@@ -109,6 +111,10 @@ pub(crate) enum Cmd {
     MakeDir,
     Delete,
     Rename,
+    /// F3: the selected file in a preview tab (SFTP-111).
+    Preview,
+    /// F4: the selected file in the editor (SFTP-111).
+    Edit,
     Refresh,
     EditPath,
     ToggleHidden,
@@ -146,6 +152,8 @@ pub(crate) fn command_for(k: &str) -> Option<Cmd> {
         "f8" => Cmd::Delete,
         k if k == keys::DELETE => Cmd::Delete,
         "f2" => Cmd::Rename,
+        "f3" => Cmd::Preview,
+        "f4" => Cmd::Edit,
         "shift-f2" => Cmd::Compare,
         k if k == keys::REFRESH => Cmd::Refresh,
         k if k == keys::EDIT_PATH => Cmd::EditPath,
@@ -535,6 +543,16 @@ impl Edit {
         }
     }
 }
+
+/// What the Commander asks the workspace for: opening a tab is the workspace's job.
+#[derive(Debug, Clone)]
+pub(crate) enum CommanderEvent {
+    /// F3: the file at `path` in a preview tab. `local`: a file on this computer; else remote over this view's
+    /// connection.
+    Preview { local: bool, path: String },
+}
+
+impl EventEmitter<CommanderEvent> for CommanderView {}
 
 pub(crate) struct CommanderView {
     fc: Entity<FileConn>,
@@ -1079,7 +1097,7 @@ impl CommanderView {
             // Edits run from the Files dock; its notice line says these.
             // For the tab that asked (preview_view.rs).
             ConnEvent::Preview { .. } => {}
-            ConnEvent::EditNotice(_) => {}
+            ConnEvent::EditNotice(text) => self.notice = Some(text),
             ConnEvent::Notice(text) => self.notice = Some(text),
             // The workspace's (it owns the saved sessions).
             ConnEvent::AssignCredential { .. } => {}
@@ -1437,6 +1455,135 @@ impl CommanderView {
     }
 
     /// Why a button of the function bar does nothing in the folders that are open now.
+    /// F3 (SFTP-111): the checks of the Files panel's F3, with its notices; then the workspace opens the preview.
+    fn preview(&mut self, side: Side, cx: &mut Context<Self>) {
+        let refused = if self.refused_on_drives(side) {
+            self.notice.clone()
+        } else if side == Side::Remote
+            && (self.conn != Conn::Ready || self.fc.read(cx).files().is_none() && !cfg!(test))
+        {
+            Some(tr!("A preview needs SFTP").into())
+        } else if self.panel(side).list.marked.len() > 1 {
+            Some(tr!("Several items are selected: select just one file to preview").into())
+        } else {
+            match self.panel(side).list.single_target() {
+                None => Some(tr!("Select a file to preview").into()),
+                Some(e) if e.is_dir => Some(tr!("This is a folder: Enter opens it").into()),
+                Some(_) => None,
+            }
+        };
+        self.notice = refused;
+        if self.notice.is_none()
+            && let Some(e) = self.panel(side).list.single_target().cloned()
+        {
+            let path = match side {
+                Side::Local => (local::join_name(Path::new(&self.local.list.path), &e.name))
+                    .map(|p| p.to_string_lossy().into_owned()),
+                Side::Remote => join_remote(&self.remote.list.path, &e.name),
+            };
+            if let Some(path) = path {
+                cx.emit(CommanderEvent::Preview {
+                    local: side == Side::Local,
+                    path,
+                });
+            }
+        }
+        cx.notify();
+    }
+
+    /// F4 (SFTP-111): the checks of the Files panel's F4, with its notices; then the file opens in the editor:
+    /// a copy tracked for upload on the remote side, the file itself on this computer.
+    fn edit(&mut self, side: Side, cx: &mut Context<Self>) {
+        if self.refused_on_drives(side) {
+            cx.notify();
+            return;
+        }
+        let checked = self.edit_checks(side, cx);
+        let e = match checked {
+            Err(why) => {
+                self.notice = Some(why);
+                cx.notify();
+                return;
+            }
+            Ok(e) => e,
+        };
+        match side {
+            Side::Local => {
+                let Some(full) = local::join_name(Path::new(&self.local.list.path), &e.name) else {
+                    return;
+                };
+                self.launch_local_editor(full, &e.name, cx);
+                self.notice = None;
+            }
+            Side::Remote => {
+                let Some(full) = join_remote(&self.remote.list.path, &e.name) else {
+                    return;
+                };
+                let size = if e.is_symlink { 0 } else { e.size };
+                let r = self
+                    .fc
+                    .update(cx, |c, cx| c.edit_open(full, e.name.clone(), size, cx));
+                self.notice = match r {
+                    Err(why) => Some(why),
+                    Ok(()) if crate::edit_copy::looks_secret(&e.name) => Some(tr!(
+                        "An unencrypted copy of \u{201c}{name}\u{201d} stays on this computer until you stop tracking it.",
+                        name = display_name(&e.name)
+                    )),
+                    Ok(()) => None,
+                };
+            }
+        }
+        cx.notify();
+    }
+
+    fn edit_checks(&self, side: Side, cx: &App) -> Result<FileEntry, String> {
+        if side == Side::Remote
+            && let Some(why) = crate::file_conn::edit_blocked(&self.conn)
+        {
+            return Err(why);
+        }
+        let list = &self.panel(side).list;
+        if list.marked.len() > 1 {
+            return Err(tr!("Several items are selected: select just one file to edit").into());
+        }
+        let Some(e) = list.single_target() else {
+            return Err(tr!("Select a file to edit").into());
+        };
+        if e.is_dir {
+            return Err(tr!("Folders can't be edited: select a file").into());
+        }
+        if side == Side::Remote {
+            if !e.is_symlink && e.size > MAX_EDIT_BYTES {
+                return Err(crate::file_conn::too_large_to_edit());
+            }
+            let fc = self.fc.read(cx);
+            if let Some(full) = join_remote(&self.remote.list.path, &e.name)
+                && fc.edits.by_remote(&full, None).is_none()
+                && let Some(why) = crate::edit_copy::too_many(fc.edits.items.len())
+            {
+                return Err(why);
+            }
+        }
+        Ok(e.clone())
+    }
+
+    /// Opens a file on this computer in the editor set in Settings; a failure becomes the notice line.
+    fn launch_local_editor(&mut self, path: PathBuf, name: &str, cx: &mut Context<Self>) {
+        let setting = crate::edit_copy::editor_for(name);
+        let task = cx
+            .background_executor()
+            .spawn(async move { crate::platform::open_in_editor(&setting, &path) });
+        cx.spawn(async move |this, cx| {
+            if let Err(e) = task.await {
+                let _ = this.update(cx, |v, cx| {
+                    v.notice = Some(tr!("The editor didn't start: {e}", e = e));
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+    }
+
     fn bar_refusal(&self, cmd: Cmd, cx: &App) -> Option<&'static str> {
         let on_it = self.active == Side::Local;
         if let Some(why) = self.no_local_folder()
@@ -2107,6 +2254,8 @@ impl CommanderView {
                     self.begin_edit(Edit::Rename(side, name, f), window, cx);
                 }
             }
+            Cmd::Preview => self.preview(side, cx),
+            Cmd::Edit => self.edit(side, cx),
             Cmd::Refresh => self.refresh(side, cx),
             Cmd::EditPath => {
                 let f = Field::new(&self.path_for_field(side), "", cx);
@@ -4254,6 +4403,8 @@ impl CommanderView {
                             }
                             Cmd::Mark => v.panel_mut(side).list.toggle_mark_and_advance(),
                             Cmd::Compare => v.compare(cx),
+                            Cmd::Preview => v.preview(side, cx),
+                            Cmd::Edit => v.edit(side, cx),
                             _ => {}
                         }
                         cx.notify();
@@ -4271,6 +4422,22 @@ impl CommanderView {
             .border_t_1()
             .border_color(c(color::SEPARATOR))
             .bg(c(color::APP))
+            .child(item(
+                8,
+                "F3",
+                tr!(ctx = "commander bar", "View"),
+                &[],
+                Cmd::Preview,
+                cx,
+            ))
+            .child(item(
+                9,
+                "F4",
+                tr!(ctx = "commander bar", "Edit"),
+                &[],
+                Cmd::Edit,
+                cx,
+            ))
             .child(item(
                 0,
                 "F5",
@@ -4615,6 +4782,8 @@ mod tests {
         assert_eq!(command_for("f7"), Some(Cmd::MakeDir));
         assert_eq!(command_for("f8"), Some(Cmd::Delete));
         assert_eq!(command_for("f2"), Some(Cmd::Rename));
+        assert_eq!(command_for("f3"), Some(Cmd::Preview));
+        assert_eq!(command_for("f4"), Some(Cmd::Edit));
         assert_eq!(command_for(keys::REFRESH), Some(Cmd::Refresh));
         assert_eq!(command_for(keys::SELECT_ALL), Some(Cmd::MarkAll));
         assert_eq!(command_for("shift-down"), Some(Cmd::Extend(1)));

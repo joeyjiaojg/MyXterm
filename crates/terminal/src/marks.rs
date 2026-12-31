@@ -627,6 +627,62 @@ pub fn last_output<T>(t: &Term<T>) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
+/// The typed part of the command line ending on `line`: the prompt before the prompt's end mark (INPUT) is skipped,
+/// a command that soft-wrapped starts on the first row of the run (WRAPLINE), sentinels are dropped.
+fn command_line<T>(t: &Term<T>, line: i32) -> String {
+    let cols = t.columns();
+    let top = topmost(t);
+    let mut first = line;
+    while first > top
+        && t.grid()[Line(first - 1)][Column(cols - 1)]
+            .flags
+            .contains(Flags::WRAPLINE)
+    {
+        first -= 1;
+    }
+    let row_text = |l: i32, skip: usize| -> String {
+        let row = &t.grid()[Line(l)];
+        let mut out = String::new();
+        for c in skip..cols {
+            let cell = &row[Column(c)];
+            if cell.flags.intersects(SPACER) || is_sentinel(cell.c) {
+                continue;
+            }
+            out.push(cell.c);
+        }
+        out
+    };
+    let mut start = 0;
+    for c in 0..cols {
+        if let Some(blanks) = ends_prompt(&t.grid()[Line(first)][Column(c)]) {
+            start = c + 1 + usize::from(blanks);
+            break;
+        }
+    }
+    let mut text = row_text(first, start);
+    for l in (first + 1)..=line {
+        text.push_str(&row_text(l, 0));
+    }
+    text.trim_end().to_owned()
+}
+
+/// The command line of the last command with output marks together with its output (TERM-148): the typed command,
+/// a newline, then what it printed, as plain text. `None` when there is no marked command with output.
+pub fn last_command_with_output<T>(t: &Term<T>) -> Option<String> {
+    let output = last_output(t)?;
+    let cur = t.grid().cursor.point.line.0;
+    let top = topmost(t);
+    let line = (top..=cur).rev().find(|&l| {
+        let m = mark_at(t, l);
+        m.output_next || m.output_here
+    })?;
+    let command = command_line(t, line);
+    if command.is_empty() {
+        return None;
+    }
+    Some(format!("{command}\n{output}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

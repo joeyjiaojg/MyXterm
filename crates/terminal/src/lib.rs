@@ -1414,6 +1414,11 @@ impl Session {
         marks::last_output(&*self.term.lock())
     }
 
+    /// The last command with OSC 133 marks and its output (TERM-148): typed command line, then plain output.
+    pub fn last_command_with_output(&self) -> Option<String> {
+        marks::last_command_with_output(&*self.term.lock())
+    }
+
     /// TERM-125: the cursor's cell as an absolute position (row counted from the oldest scrollback line), so a
     /// position taken earlier can be compared after output scrolled. `None` on the alternate screen.
     pub fn cursor_point(&self) -> Option<CellPoint> {
