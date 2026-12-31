@@ -1412,6 +1412,14 @@ fn fuzzy_lowered(query: &str, text: &str) -> Option<i32> {
     crate::host_index::score_lowered(query.split_whitespace(), &hay, hay.chars().count())
 }
 
+/// Another way to reach a bare address, offered beside SSH in the quick connection card (TERM-151).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Offer {
+    Telnet,
+    Web,
+    Ping,
+}
+
 /// One palette row (UI_SPEC §3.2: one box, fixed groups).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Item {
@@ -1423,6 +1431,9 @@ pub enum Item {
     Command(usize),
     /// Connect to what was typed (`user@host`, an `ssh …` command or an `ssh://` URL).
     Connect(String),
+    /// A bare address reached another way (TERM-151): Telnet, a web tab, or ping in a local tab. Only from a press
+    /// in the card; remote text never opens anything by itself.
+    Offer { host: String, kind: Offer },
     /// A saved workspace, by id: opens its tabs as cold tabs after the open ones (WS-001; nothing connects).
     Workspace(String),
     /// A template, by id: a new set of cold tabs from it.
@@ -1446,7 +1457,7 @@ impl Item {
             }
             Item::Snippet(_) => Some(tr!(ctx = "palette group", "Snippets")),
             Item::Setting(_) => Some(tr!(ctx = "palette group", "Settings")),
-            Item::Connect(_) => None,
+            Item::Connect(_) | Item::Offer { .. } => None,
         }
     }
 }
@@ -1789,10 +1800,17 @@ pub fn items_with(query: &str, src: &Sources, hosts: &HostHits) -> (Vec<Item>, u
         out.insert(0, Item::Connect(query.trim().to_string()));
         total += 1;
     } else if bare_address(query) {
-        // Below what matches: a saved session with this address comes first.
-        out.truncate(MAX_ROWS - 1);
-        out.push(Item::Connect(query.trim().to_string()));
-        total += 1;
+        // Below what matches: a saved session with this address comes first. SSH first, then the other ways to reach
+        // it: Telnet, a web tab and ping (TERM-151).
+        let host = query.trim().to_string();
+        let kinds = [Offer::Telnet, Offer::Web, Offer::Ping];
+        out.truncate(MAX_ROWS - 1 - kinds.len());
+        out.push(Item::Connect(host.clone()));
+        out.extend(kinds.into_iter().map(|kind| Item::Offer {
+            host: host.clone(),
+            kind,
+        }));
+        total += 1 + kinds.len();
     }
     (out, total)
 }
@@ -1871,13 +1889,21 @@ pub fn preselect(
             let only_host = items.iter().skip(1).all(|i| {
                 matches!(
                     i,
-                    Item::Command(_) | Item::Connect(_) | Item::Snippet(_) | Item::Setting(_)
+                    Item::Command(_)
+                        | Item::Connect(_)
+                        | Item::Offer { .. }
+                        | Item::Snippet(_)
+                        | Item::Setting(_)
                 )
             });
             ((only_host || named == Some(id.as_str())) && !prod(id)).then_some(0)
         }
         Item::Workspace(_) | Item::Template(_) | Item::Snippet(_) => None,
-        Item::Tab(_) | Item::Command(_) | Item::Connect(_) | Item::Setting(_) => Some(0),
+        Item::Tab(_)
+        | Item::Command(_)
+        | Item::Connect(_)
+        | Item::Offer { .. }
+        | Item::Setting(_) => Some(0),
     }
 }
 
@@ -1935,6 +1961,7 @@ mod tests {
                 Item::Host(h) => format!("host:{h}"),
                 Item::Command(c) => cmds[*c].id.to_string(),
                 Item::Connect(t) => format!("connect:{t}"),
+                Item::Offer { host, kind } => format!("offer:{host}:{kind:?}"),
                 Item::Workspace(w) => format!("ws:{w}"),
                 Item::Template(w) => format!("tpl:{w}"),
                 Item::Snippet(s) => format!("snip:{s}"),
@@ -2422,7 +2449,34 @@ mod tests {
             "db1.example.test",
         ] {
             let (got, _) = items(q, &src);
-            assert_eq!(got.last(), Some(&Item::Connect(q.to_string())), "{q}");
+            assert_eq!(
+                got.last(),
+                Some(&Item::Offer {
+                    host: q.to_string(),
+                    kind: Offer::Ping
+                }),
+                "{q}"
+            );
+            let tail: Vec<_> = got.iter().rev().take(4).rev().cloned().collect();
+            assert_eq!(
+                tail,
+                vec![
+                    Item::Connect(q.to_string()),
+                    Item::Offer {
+                        host: q.to_string(),
+                        kind: Offer::Telnet
+                    },
+                    Item::Offer {
+                        host: q.to_string(),
+                        kind: Offer::Web
+                    },
+                    Item::Offer {
+                        host: q.to_string(),
+                        kind: Offer::Ping
+                    },
+                ],
+                "{q}"
+            );
         }
         for q in [
             "db1", "10.0", "192.0.2.", "1.2.3", "a b.c", "-x.y", "v1.2 ", "db1:",

@@ -3473,6 +3473,11 @@ ctx = "known hosts row"
 src = "Remove…"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.1ca551581c15e7a2]
+kind = "plain"
+src = "This address can't be passed to ping."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.1ca8946e678f009d]
 kind = "plain"
 src = "No grant id could be made. Try again."
@@ -3997,6 +4002,11 @@ kind = "plain"
 ctx = "web"
 src = "Reload"
 files = ["apps/desktop/src/web_tab.rs"]
+
+[msg.2098f2a4e2e3fcee]
+kind = "plain"
+src = "“{program}” wasn't found."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.209b9ecade7a13e1]
 kind = "plain"
@@ -8122,6 +8132,11 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "safety"
 src = "{what} pane(s) excluded · include…"
 files = ["apps/desktop/src/admin.rs"]
+
+[msg.41b832c3b2234755]
+kind = "plain"
+src = "Text is sent without encryption"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.41ca9a73b753ab25]
 kind = "safety"
@@ -14242,6 +14257,11 @@ kind = "plain"
 src = "The gateway doesn't allow the clipboard"
 files = ["apps/desktop/src/rdp_view/gateway.rs"]
 
+[msg.73045a750ea14c78]
+kind = "plain"
+src = "In a new tab"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.730efeea3378e42f]
 kind = "plain"
 src = "Widen the sidebar"
@@ -17266,6 +17286,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.8bb04f9c59800c45]
+kind = "plain"
+src = "Ping {host}"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.8bb1d5328d3da3c9]
 kind = "plain"
@@ -22014,6 +22039,11 @@ kind = "plain"
 src = "last opened {time}"
 files = ["apps/desktop/src/last_view.rs"]
 
+[msg.b11ee33b2935866c]
+kind = "plain"
+src = "Telnet to {host}"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.b12bf5f80a99c23b]
 kind = "plain"
 src = "AI agents need a writable data folder for their audit log; this portable folder is read-only."
@@ -25766,6 +25796,11 @@ kind = "plain"
 src_one = "[{n} character not shown]"
 src_other = "[{n} characters not shown]"
 files = ["apps/desktop/src/agent_tab_view/file_block.rs"]
+
+[msg.ce7822ac1b2236d9]
+kind = "plain"
+src = "Open {host} as a web page"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.ce800a1de59e84a1]
 kind = "plain"

@@ -14203,6 +14203,7 @@ impl Workspace {
                     self.open_quick(target, save, window, cx);
                 }
             }
+            PaletteItem::Offer { host, kind } => self.open_offer(&host, kind, window, cx),
             PaletteItem::Workspace(id) => self.open_saved_workspace(&id, window, cx),
             PaletteItem::Template(id) => self.open_template(&id, window, cx),
             PaletteItem::Snippet(id) => self.use_snippet(&id, window, cx),
@@ -14214,6 +14215,73 @@ impl Workspace {
             PaletteItem::Tab(_) => {}
         }
         cx.notify();
+    }
+
+    /// TERM-151: another way to reach the address offered in the quick connection card: a Telnet tab, a web tab, or
+    /// ping in a local tab. Only ever called from a press in the card.
+    fn open_offer(
+        &mut self,
+        host: &str,
+        kind: crate::palette::Offer,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::palette::Offer;
+        let Ok((_, name, port)) = crate::connect::parse_destination(host.trim()) else {
+            return;
+        };
+        match kind {
+            Offer::Telnet => {
+                let mut e = myxterm_sessions::entry(&name, &name, None, port);
+                e.kind = myxterm_sessions::Kind::Telnet;
+                self.open_entry(&e, false, window, cx);
+            }
+            Offer::Web => {
+                let mut e = myxterm_sessions::entry(&name, &name, None, None);
+                e.kind = myxterm_sessions::Kind::Web;
+                let authority = if name.contains(':') {
+                    format!("[{name}]")
+                } else {
+                    name.clone()
+                };
+                e.web.url = match port {
+                    Some(p) => format!("https://{authority}:{p}"),
+                    None => format!("https://{authority}"),
+                };
+                self.open_entry(&e, false, window, cx);
+            }
+            Offer::Ping => self.open_ping(&name, window, cx),
+        }
+    }
+
+    /// TERM-151: ping a host in a local tab, as a program of its own (no shell), with the host checked as an
+    /// argument like an external tool's.
+    fn open_ping(&mut self, host: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let e = myxterm_sessions::entry(host, host, None, None);
+        let program = if cfg!(windows) { "ping.exe" } else { "ping" };
+        let mut words: Vec<String> = vec![program.to_string()];
+        if cfg!(windows) {
+            words.push("-t".to_string());
+        }
+        words.push("${host}".to_string());
+        let Ok(words) = myxterm_sessions::tool::fill(&words, &e) else {
+            self.banner = Some(tr!("This address can't be passed to ping.").to_string());
+            cx.notify();
+            return;
+        };
+        let Some(exe) = crate::platform::find_program(&words[0]) else {
+            self.banner = Some(tr!("“{program}” wasn't found.", program = program));
+            cx.notify();
+            return;
+        };
+        let cmd = Command {
+            program: Some(exe.to_string_lossy().into_owned()),
+            args: words[1..].to_vec(),
+            working_directory: crate::platform::home_dir(),
+            ..Default::default()
+        };
+        let shell = format!("ping {host}");
+        self.open_terminal(cmd, Identity::Local { shell }, None, window, cx);
     }
 
     fn palette_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -14399,6 +14467,26 @@ impl Workspace {
                         String::new(),
                         None,
                     ),
+                    PaletteItem::Offer { host, kind } => match kind {
+                        crate::palette::Offer::Telnet => (
+                            "bolt".into(),
+                            tr!("Telnet to {host}", host = host),
+                            tr!("Text is sent without encryption").to_string(),
+                            None,
+                        ),
+                        crate::palette::Offer::Web => (
+                            "bolt".into(),
+                            tr!("Open {host} as a web page", host = host),
+                            String::new(),
+                            None,
+                        ),
+                        crate::palette::Offer::Ping => (
+                            "bolt".into(),
+                            tr!("Ping {host}", host = host),
+                            tr!("In a new tab").to_string(),
+                            None,
+                        ),
+                    },
                     PaletteItem::Snippet(id) => {
                         match self.palette_snippets().iter().find(|s| s.id == *id) {
                             Some(s) => {
@@ -14560,6 +14648,9 @@ impl Workspace {
                     }
                     PaletteItem::Connect(_) => {
                         hints.child(hint(&["↩"], tr!(ctx = "palette hint", "Connect")))
+                    }
+                    PaletteItem::Offer { .. } => {
+                        hints.child(hint(&["↩"], tr!(ctx = "palette hint", "Open")))
                     }
                     PaletteItem::Workspace(_) | PaletteItem::Template(_) => {
                         hints.child(hint(&["↩"], tr!("Add its tabs, not connected")))
