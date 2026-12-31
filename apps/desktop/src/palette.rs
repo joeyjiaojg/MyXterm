@@ -2832,7 +2832,7 @@ mod tests {
                 "macOS"
             ]
         );
-        assert_eq!(cmds.iter().filter(|c| c.side.is_some()).count(), 12);
+        assert_eq!(cmds.iter().filter(|c| c.side.is_some()).count(), 13);
         for c in &cmds {
             assert!(
                 c.label.chars().count() <= 28,
