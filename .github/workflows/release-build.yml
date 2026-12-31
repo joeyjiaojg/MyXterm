@@ -1098,13 +1098,14 @@ jobs:
   # unsigned): it unpacks the unsigned zip of job build, signs the RDP and VNC helpers and the app, notarizes and staples, then
   # makes the final .zip and .dmg (with SIGNED.txt) and signs, notarizes and staples the .dmg. Without the secrets
   # (pull requests, other branches, forks) it makes the same two files around the ad-hoc signed app (UNSIGNED.txt), so
-  # every run goes through this job and the file names never change. One run per architecture (ADR-0013), each on the
-  # Apple silicon runner: signing and notarizing don't run the code, so the Intel package needs no Intel runner here.
+  # every run goes through this job and the file names never change. One run per architecture (ADR-0013), both on the
+  # Intel runner: signing and notarizing don't run the code, so an arm64 host is not needed here, and keeping the
+  # scarce Apple silicon runners for the native arm64 build avoids runner-acquisition cancellations.
   sign-macos:
     name: sign-macos ${{ matrix.arch }}
     needs: [notices, build]
     if: inputs.only == ''   # `msix` and `checksums` need these jobs, so they are skipped too
-    runs-on: macos-26
+    runs-on: macos-15-intel
     strategy:
       fail-fast: false
       matrix:
