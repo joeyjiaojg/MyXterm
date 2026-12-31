@@ -73,7 +73,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15 # arm64 (macos-14 is retired: "configuration not supported")
+          - os: macos-26 # arm64 (macos-15 hosted runners were repeatedly not acquired on this fork)
           - os: windows-latest # x86_64
     runs-on: ${{ matrix.os }}
     env:

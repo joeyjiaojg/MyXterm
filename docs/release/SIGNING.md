@@ -198,7 +198,7 @@ runner's files or a later step's scripts. So the work is split:
 | Job | Runs | Can see |
 |---|---|---|
 | `build` (Linux, macOS, Windows) | `cargo build`, `cargo xtask bundle-macos`, `cargo install cargo-deb …`, packaging, every test that starts the programs | no environment, no secret, a read-only token |
-| `sign-macos` (macos-15; one run per architecture, `arm64` and `x86_64`) | sparse checkout of `scripts/release` + `packaging/macos`; unpacks the unsigned zip, `codesign`, `notarytool`, `stapler`, `hdiutil`; never starts the app | environment `macos-signing` (on `main` and `v*` only): `MACOS_CERT_P12_BASE64`, `MACOS_CERT_PASSWORD`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` (or `APPLE_ID` + `APPLE_APP_PASSWORD`), variable `APPLE_TEAM_ID` |
+| `sign-macos` (macos-26; one run per architecture, `arm64` and `x86_64`) | sparse checkout of `scripts/release` + `packaging/macos`; unpacks the unsigned zip, `codesign`, `notarytool`, `stapler`, `hdiutil`; never starts the app | environment `macos-signing` (on `main` and `v*` only): `MACOS_CERT_P12_BASE64`, `MACOS_CERT_PASSWORD`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` (or `APPLE_ID` + `APPLE_APP_PASSWORD`), variable `APPLE_TEAM_ID` |
 | `sign-windows` (windows-latest) | sparse checkout of `scripts/release` + `packaging/windows`; unpacks the unsigned zip, `signtool`, WiX (`candle`, `light`, `smoke`), administrative extraction of the `.msi`; never starts a program | environment `windows-signing` (on `main` and `v*` only): `WINDOWS_CERT_PFX_BASE64`, `WINDOWS_CERT_PASSWORD`, variable `WINDOWS_TIMESTAMP_URL` |
 
 `build` uploads the macOS and Windows packages as `unsigned-<file name>`; the signing jobs upload the final names

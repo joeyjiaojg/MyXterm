@@ -31,7 +31,7 @@ next to the bundle instead and keeps its data in `MyXterm Data/` beside it, neve
 - `--release`: fat LTO, `codegen-units = 1`, `panic = "unwind"`. Slow to build; used for benchmarks and releases.
 
 ## Release packages
-`.github/workflows/release-build.yml` builds the `release` profile on ubuntu-24.04, macos-15 and windows-latest and
+`.github/workflows/release-build.yml` builds the `release` profile on ubuntu-24.04, macos-26 and windows-latest and
 packages it. It runs on demand (`gh workflow run release-build.yml --ref <branch>`) and on a `v*` tag push. Don't build
 release packages on a laptop: CI is the build machine.
 

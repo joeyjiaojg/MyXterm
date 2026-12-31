@@ -154,7 +154,7 @@ jobs:
           all='[
             {"os": "ubuntu-24.04", "label": "linux-x86_64", "arch": "x86_64"},
             {"os": "ubuntu-24.04-arm", "label": "linux-aarch64", "arch": "aarch64"},
-            {"os": "macos-15", "label": "macos-arm64", "arch": "arm64"},
+            {"os": "macos-26", "label": "macos-arm64", "arch": "arm64"},
             {"os": "macos-15-intel", "label": "macos-x86_64", "arch": "x86_64"},
             {"os": "windows-latest", "label": "windows-x86_64"}
           ]'
@@ -1104,7 +1104,7 @@ jobs:
     name: sign-macos ${{ matrix.arch }}
     needs: [notices, build]
     if: inputs.only == ''   # `msix` and `checksums` need these jobs, so they are skipped too
-    runs-on: macos-15
+    runs-on: macos-26
     strategy:
       fail-fast: false
       matrix:
