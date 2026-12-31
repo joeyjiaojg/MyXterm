@@ -262,7 +262,12 @@ impl PreviewView {
         (self.size, self.mtime, self.complete) = (p.size, p.mtime, p.complete);
         let generation = self.generation;
         let work = cx.background_spawn(async move {
-            let name = p.path.rsplit('/').next().unwrap_or_default().to_owned();
+            let name = p
+                .path
+                .rsplit(['/', '\\'])
+                .next()
+                .unwrap_or_default()
+                .to_owned();
             made(myxterm_preview::show(&name, &p.data, p.complete))
         });
         cx.spawn(async move |v, cx| {
