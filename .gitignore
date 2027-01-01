@@ -2,6 +2,8 @@
 /target/
 **/target/
 **/*.rs.bk
+# Local Rust toolchain (kept out of the repository)
+/.toolchain/
 # Node
 node_modules/
 dist/
