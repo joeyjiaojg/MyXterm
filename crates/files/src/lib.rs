@@ -6973,10 +6973,14 @@ mod tests {
         // A big transfer and a queued one, both cancelled at once: neither completes, no partial file remains.
         let big = h.dir.join("big.bin");
         std::fs::write(&big, vec![7u8; 48 << 20]).expect("write");
+        // A large remote file for the download: an 18-byte one can finish before the cancel call on a loaded runner,
+        // and then the test sees a conflict instead of the cancellation it meant to check.
+        let slow_remote = h.dir.join("remote").join("slow.bin");
+        std::fs::write(&slow_remote, vec![7u8; 48 << 20]).expect("write");
         let a = h.files.upload(big.clone(), h.remote());
         let b = h
             .files
-            .download(format!("{}/hello.txt", h.remote()), h.local());
+            .download(format!("{}/slow.bin", h.remote()), h.local());
         h.files.cancel(a);
         h.files.cancel(b);
         let mut cancelled = Vec::new();
@@ -6994,7 +6998,9 @@ mod tests {
             .chain(std::fs::read_dir(h.local()).expect("ls"))
             .filter_map(Result::ok)
             .map(|e| e.file_name().to_string_lossy().into_owned())
-            .filter(|n| is_temp_name(n) || n == "big.bin" || n == "hello (1).txt")
+            .filter(|n| {
+                is_temp_name(n) || matches!(n.as_str(), "big.bin" | "slow.bin" | "hello (1).txt")
+            })
             .collect();
         assert!(leftovers.is_empty(), "left behind: {leftovers:?}");
 
